@@ -1,528 +1,551 @@
+<!-- START OF FILE routing.html -->
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- SEO METADATA -->
-    <meta name="description"
-        content="Interactive Routing Simulation: Visualize how Layer 3 devices process packets, read IP headers, and navigate the routing table.">
-    <meta name="author" content="The Void">
-
-    <title>The Void | Virtual Lab: Routing Logic</title>
-
-    <!-- Google Fonts -->
+    <title>The Void | Routing for Beginners</title>
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap"
-        rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
     <style>
-        /* --- VARIABLES --- */
+        /* --- CORE THEME --- */
         :root {
             --bg-body: #0f172a;
-            --bg-card: #1e293b;
-            --bg-input: #0d1117;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --accent: #22c55e;
-            --accent-glow: rgba(34, 197, 94, 0.3);
-            --danger: #ef4444;
-            --purple: #8b5cf6;
-            --warning: #f59e0b;
+            
+            --accent: #22c55e; /* Success / Local */
+            --info: #0ea5e9;   /* Internet / ISP */
+            --purple: #8b5cf6; /* Logic / Decision */
+            --warning: #f59e0b; /* Attention */
+            --danger: #ef4444; /* Error */
             --border: #334155;
-            --font-head: 'Poppins', sans-serif;
-            --font-body: 'Inter', sans-serif;
+
+            --font-ui: 'Inter', sans-serif;
             --font-code: 'JetBrains Mono', monospace;
-            --radius: 12px;
+            --font-head: 'Poppins', sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: var(--font-body);
-            line-height: 1.7;
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
             background-image: radial-gradient(#1e293b 1px, transparent 1px);
-            background-size: 40px 40px;
+            background-size: 30px 30px;
         }
 
-        .reading-progress {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            background: transparent;
-            z-index: 1000;
-        }
-
-        .reading-bar {
-            height: 100%;
-            width: 100%;
-            background: linear-gradient(90deg, var(--accent), var(--purple));
-            box-shadow: 0 0 10px var(--accent-glow);
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 0 20px;
-        }
-
-        .top-nav {
-            padding: 20px 0;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .back-link {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--text-muted);
-            font-weight: 500;
-            text-decoration: none;
-            transition: color 0.2s;
-        }
-
-        .back-link:hover {
-            color: var(--accent);
-        }
-
+        /* --- HEADER --- */
         header {
-            margin-bottom: 40px;
-        }
-
-        h1 {
-            font-size: 2.2rem;
-            margin-bottom: 10px;
-            color: var(--text-main);
-        }
-
-        .meta-badge {
-            display: inline-flex;
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
             align-items: center;
-            background: rgba(34, 197, 94, 0.1);
-            padding: 5px 15px;
-            border-radius: 50px;
-            font-size: 0.8rem;
-            color: var(--accent);
-            border: 1px solid rgba(34, 197, 94, 0.3);
-            font-family: var(--font-code);
-            text-transform: uppercase;
+            padding: 0 25px;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 20;
         }
-
-        .layout-grid {
-            display: grid;
-            grid-template-columns: 280px 1fr;
-            gap: 40px;
-            margin-bottom: 60px;
-        }
-
-        .sidebar {
-            position: sticky;
-            top: 40px;
-            height: fit-content;
-        }
-
-        .terminal {
-            background: var(--bg-input);
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--info); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            font-family: var(--font-code);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .btn-back:hover { border-color: var(--info); color: var(--text-main); }
+
+        /* --- LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.9);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .section-title { color: var(--info); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; margin-bottom: 10px; }
+        
+        .tutorial-box {
+            background: rgba(255,255,255,0.05);
+            border-left: 3px solid var(--info);
+            padding: 15px;
+            border-radius: 4px;
             font-size: 0.85rem;
-            color: #c9d1d9;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            min-height: 350px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+
+        .control-panel {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-top: auto;
+        }
+
+        .btn-action {
+            display: flex; align-items: center; gap: 10px;
+            width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+            color: var(--text-main); padding: 12px; margin-bottom: 10px; border-radius: 6px;
+            cursor: pointer; text-align: left; font-family: var(--font-ui); font-size: 0.9rem; transition: 0.2s;
+        }
+        .btn-action:hover { border-color: var(--info); background: rgba(14, 165, 233, 0.1); transform: translateX(2px); }
+        .btn-action:active { transform: scale(0.98); }
+        .btn-action .icon { font-size: 1.2rem; }
+
+        .btn-reset {
+            width: 100%; background: transparent; border: none; color: var(--text-muted);
+            padding: 10px; font-size: 0.8rem; cursor: pointer; margin-top: 10px;
+        }
+        .btn-reset:hover { color: var(--danger); text-decoration: underline; }
+
+        /* --- VISUALIZER --- */
+        .visualizer-container {
+            position: relative;
+            background: rgba(0,0,0,0.2);
+            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
 
-        .terminal-header {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 15px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 10px;
+        /* Top Status Bar */
+        .status-bar {
+            padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
         }
+        .status-badge { padding: 4px 8px; border-radius: 4px; background: var(--bg-panel); border: 1px solid var(--border); }
 
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-        }
-
-        .red {
-            background: #ff5f56;
-        }
-
-        .yellow {
-            background: #ffbd2e;
-        }
-
-        .green {
-            background: #27c93f;
-        }
-
-        #routerLog {
-            overflow-y: auto;
-            flex-grow: 1;
-        }
-
-        .log-entry {
-            margin-bottom: 8px;
-            line-height: 1.4;
-            border-left: 2px solid transparent;
-            padding-left: 10px;
-        }
-
-        .log-entry.info {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        .log-entry.process {
-            border-color: var(--warning);
-            color: var(--warning);
-        }
-
-        .log-entry.success {
-            border-color: var(--purple);
-            color: var(--purple);
-        }
-
-        .sim-container {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 2px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-        }
-
-        #networkCanvas {
-            width: 100%;
-            height: 450px;
-            background: #0d1117;
-            border-radius: 10px;
-        }
-
-        .canvas-overlay {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(13, 17, 23, 0.8);
-            padding: 8px 15px;
-            border: 1px solid var(--border);
-            border-radius: 50px;
-            font-family: var(--font-code);
-            font-size: 0.75rem;
-            color: var(--accent);
-        }
-
-        .controls {
-            display: flex;
-            gap: 15px;
-            margin-top: 25px;
-        }
-
-        .btn-sim {
+        /* Topology Area */
+        .topo-area {
             flex: 1;
-            background: rgba(34, 197, 94, 0.1);
-            border: 1px solid var(--accent);
-            color: var(--accent);
-            padding: 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: var(--font-code);
-            font-size: 0.85rem;
-            display: inline-flex;
+            position: relative;
+            display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            transition: all 0.2s;
-            text-transform: uppercase;
-            font-weight: bold;
         }
 
-        .btn-sim:hover {
-            background: var(--accent);
-            color: #000;
-            box-shadow: 0 0 15px var(--accent-glow);
+        /* SVG Lines Layer */
+        #svg-lines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
+        }
+        .line { stroke: var(--border); stroke-width: 4; fill: none; stroke-linecap: round; transition: stroke 0.3s; }
+        .line.active { stroke: var(--info); filter: drop-shadow(0 0 5px var(--info)); }
+        .line.active-local { stroke: var(--accent); filter: drop-shadow(0 0 5px var(--accent)); }
+
+        /* Devices */
+        .device-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 80%;
+            z-index: 2;
         }
 
-        .btn-sim.alt {
+        .node {
+            background: var(--bg-panel);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            width: 140px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .node-icon { font-size: 2.5rem; margin-bottom: 8px; display: block; }
+        .node-label { font-family: var(--font-head); font-weight: 700; color: var(--text-main); font-size: 0.9rem; display: block; }
+        .node-ip { 
+            font-family: var(--font-code); font-size: 0.7rem; color: var(--text-muted); 
+            background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 4px; margin-top: 6px; display: inline-block;
+        }
+
+        /* Active Highlighting */
+        .node.active-step {
+            transform: scale(1.1);
             border-color: var(--purple);
-            color: var(--purple);
-            background: rgba(139, 92, 246, 0.1);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.4);
+            z-index: 10;
         }
 
-        .btn-sim.alt:hover {
-            background: var(--purple);
-            color: #fff;
-            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
-        }
-
-        .scan-line {
+        /* Decision Bubble (The "Thought Cloud") */
+        .decision-bubble {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 2px;
-            background: var(--accent);
-            box-shadow: 0 0 15px var(--accent);
-            display: none;
-            z-index: 5;
-            animation: scan 2s linear infinite;
+            bottom: 140%; left: 50%; transform: translateX(-50%);
+            width: 220px;
+            background: #ffffff;
+            color: #1e293b;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+            text-align: left;
+            z-index: 20;
+        }
+        /* Triangle for speech bubble */
+        .decision-bubble::after {
+            content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            border-width: 8px; border-style: solid; border-color: #ffffff transparent transparent transparent;
+        }
+        
+        .node.active-step .decision-bubble {
+            opacity: 1; transform: translateX(-50%) translateY(-10px);
         }
 
-        @keyframes scan {
-            0% {
-                top: 0;
-            }
+        .decision-title { font-weight: 800; color: var(--purple); text-transform: uppercase; font-size: 0.7rem; margin-bottom: 4px; display: block; }
+        .decision-text { line-height: 1.4; font-weight: 500; }
 
-            100% {
-                top: 100%;
-            }
+        /* The Moving Packet */
+        .packet {
+            position: absolute;
+            width: 40px; height: 28px;
+            background: var(--info);
+            border-radius: 4px;
+            color: white;
+            font-family: var(--font-code); font-size: 0.7rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 15px var(--info);
+            opacity: 0; z-index: 5;
+            transition: left 0.5s linear, top 0.5s linear; /* Smooth linear movement */
         }
 
-        @media(max-width: 900px) {
-            .layout-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .sidebar {
-                order: 2;
-                position: static;
-            }
+        /* --- LOG PANEL --- */
+        .log-panel {
+            height: 150px;
+            background: var(--bg-dark);
+            border-top: 1px solid var(--border);
+            padding: 15px 25px;
+            overflow-y: auto;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            display: flex; flex-direction: column; gap: 6px;
         }
+        .log-line { display: flex; gap: 10px; color: var(--text-muted); opacity: 0.8; }
+        .log-line.highlight { color: var(--text-main); font-weight: bold; opacity: 1; border-left: 2px solid var(--info); padding-left: 8px; }
+        .time { color: var(--text-muted); opacity: 0.5; font-size: 0.7rem; min-width: 50px;}
+
     </style>
 </head>
-
 <body>
 
-    <div class="reading-progress">
-        <div class="reading-bar"></div>
-    </div>
-
-    <div class="container">
-        <nav class="top-nav">
-            <a href="/modules/07-routing.html" class="back-link">← Back to Module 07</a>
-            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">V-LAB 07A</span>
-        </nav>
-
-        <header>
-            <span class="meta-badge">Layer 3 Simulation</span>
-            <h1>Virtual Lab: Routing Logic</h1>
-            <p style="color: var(--text-muted);">Visualize how data packets traverse the gateway and how the router
-                consults its table.</p>
-        </header>
-
-        <div class="layout-grid">
-            <aside class="sidebar">
-                <div class="terminal">
-                    <div class="terminal-header">
-                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-                        <span
-                            style="margin-left: 10px; font-size: 0.7rem; color: var(--text-muted);">ROUTING_ENGINE_v1</span>
-                    </div>
-                    <div id="routerLog">
-                        <div class="log-entry" style="color: #64748b;">// Awaiting ingress traffic...</div>
-                    </div>
-                </div>
-            </aside>
-
-            <main>
-                <div class="sim-container">
-                    <div class="canvas-overlay">GATEWAY_STATUS: <span id="simStatus"
-                            style="font-weight: bold;">IDLE</span></div>
-                    <div class="scan-line" id="scanLine"></div>
-                    <canvas id="networkCanvas"></canvas>
-                </div>
-
-                <div class="controls">
-                    <button class="btn-sim" onclick="startSim('WEB')">
-                        <i class="fa-solid fa-globe"></i> Request Website (HTTP)
-                    </button>
-                    <button class="btn-sim alt" onclick="startSim('STREAM')">
-                        <i class="fa-solid fa-play"></i> Start Stream (UDP)
-                    </button>
-                </div>
-            </main>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg>
+            Routing Simulator
         </div>
+        <a href="../modules/07-routing.html" class="btn-back">← Back</a>
+    </header>
+
+    <div class="workspace">
+        
+        <!-- SIDEBAR CONTROLS -->
+        <aside class="sidebar">
+            <div class="section-title">How it works</div>
+            <div class="tutorial-box">
+                <strong>Routing</strong> is like mail delivery.<br><br>
+                1. Your laptop asks: "Is this address local (in my house)?"<br>
+                2. If <strong>No</strong>, it gives the packet to the <strong>Gateway</strong> (Router).<br>
+                3. The Gateway sends it out to the <strong>ISP</strong> (Post Office) to find the destination.
+            </div>
+
+            <div class="control-panel">
+                <div class="section-title" style="margin-bottom:15px;">Run Simulation</div>
+                
+                <button class="btn-action" onclick="runScenario('google')">
+                    <span class="icon">🌍</span>
+                    <div>
+                        <strong>Go to Google.com</strong><br>
+                        <span style="font-size:0.75rem; color:var(--text-muted)">Public Internet (8.8.8.8)</span>
+                    </div>
+                </button>
+
+                <button class="btn-action" onclick="runScenario('printer')">
+                    <span class="icon">🖨️</span>
+                    <div>
+                        <strong>Print a File</strong><br>
+                        <span style="font-size:0.75rem; color:var(--text-muted)">Local Network (192.168.1.50)</span>
+                    </div>
+                </button>
+
+                <button class="btn-reset" onclick="clearLog()">Clear Logs</button>
+            </div>
+        </aside>
+
+        <!-- VISUALIZER -->
+        <main class="visualizer-container">
+            
+            <div class="status-bar">
+                <span>Current Status: <strong id="status-text" style="color:var(--text-main)">Ready</strong></span>
+                <span class="status-badge" id="step-counter">Step 0/4</span>
+            </div>
+
+            <div class="topo-area" id="topo-area">
+                <svg id="svg-lines"></svg>
+                
+                <!-- THE PACKET -->
+                <div class="packet" id="packet">DATA</div>
+
+                <div class="device-row">
+                    
+                    <!-- NODE 1: Laptop -->
+                    <div class="node" id="node-pc">
+                        <span class="node-icon">💻</span>
+                        <span class="node-label">My Laptop</span>
+                        <span class="node-ip">192.168.1.10</span>
+                        
+                        <div class="decision-bubble" id="bubble-pc">
+                            <span class="decision-title">Thinking...</span>
+                            <span class="decision-text" id="text-pc">Is the destination 192.168.1.x?</span>
+                        </div>
+                    </div>
+
+                    <!-- NODE 2: Gateway -->
+                    <div class="node" id="node-router">
+                        <span class="node-icon">📡</span>
+                        <span class="node-label">Wi-Fi Router</span>
+                        <span class="node-ip">Gateway .1.1</span>
+
+                        <div class="decision-bubble" id="bubble-router">
+                            <span class="decision-title">Router Decision</span>
+                            <span class="decision-text" id="text-router">I don't know this IP. Send to ISP.</span>
+                        </div>
+                    </div>
+
+                    <!-- NODE 3: ISP -->
+                    <div class="node" id="node-isp">
+                        <span class="node-icon">☁️</span>
+                        <span class="node-label">ISP / Internet</span>
+                        <span class="node-ip">Public Web</span>
+
+                        <div class="decision-bubble" id="bubble-isp">
+                            <span class="decision-title">ISP Routing</span>
+                            <span class="decision-text" id="text-isp">Found path to 8.8.8.8!</span>
+                        </div>
+                    </div>
+
+                    <!-- NODE 4: Local Printer (Hidden initially or positioned) -->
+                    <!-- We will dynamically re-label the 3rd node for printer scenario to keep it simple -->
+                </div>
+
+                <!-- Printer Node (Absolute positioned for Local Scenario) -->
+                <div class="node" id="node-printer" style="position: absolute; top: 70%; left: 50%; transform: translate(-50%, 0); display: none;">
+                    <span class="node-icon">🖨️</span>
+                    <span class="node-label">Printer</span>
+                    <span class="node-ip">192.168.1.50</span>
+                    <div class="decision-bubble" id="bubble-printer">
+                        <span class="decision-title">Success</span>
+                        <span class="decision-text">Printing Document...</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="log-panel" id="log-panel">
+                <div class="log-line"><span class="time">SYS</span> <span>System Ready. Select a destination to start.</span></div>
+            </div>
+
+        </main>
     </div>
 
     <script>
-        const canvas = document.getElementById('networkCanvas');
-        const ctx = canvas.getContext('2d');
-        const logPanel = document.getElementById('routerLog');
-        const scanLine = document.getElementById('scanLine');
-        const statusLabel = document.getElementById('simStatus');
-
-        let width, height;
-        let packets = [];
-
-        const theme = {
-            accent: "#22c55e",
-            purple: "#8b5cf6",
-            orange: "#f59e0b",
-            text: "#94a3b8"
-        };
-
+        // --- CONFIG & STATE ---
         const nodes = {
-            laptop: { x: 0.15, y: 0.7, icon: "\uf109", label: "PC (192.168.1.10)", color: theme.accent },
-            router: { x: 0.5, y: 0.5, icon: "\uf233", label: "GATEWAY (192.168.1.1)", color: theme.orange },
-            server: { x: 0.85, y: 0.5, icon: "\uf0c2", label: "INTERNET (8.8.8.8)", color: theme.purple }
+            pc: document.getElementById('node-pc'),
+            router: document.getElementById('node-router'),
+            isp: document.getElementById('node-isp'),
+            printer: document.getElementById('node-printer')
         };
+        const packet = document.getElementById('packet');
+        const svg = document.getElementById('svg-lines');
+        const statusText = document.getElementById('status-text');
+        const stepCounter = document.getElementById('step-counter');
+        const logPanel = document.getElementById('log-panel');
 
-        function resize() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = 450;
-            width = canvas.width;
-            height = canvas.height;
+        let isAnimating = false;
+
+        // --- DRAW LINES ---
+        function getCenter(el) {
+            const rect = el.getBoundingClientRect();
+            const parent = document.getElementById('topo-area').getBoundingClientRect();
+            return {
+                x: rect.left - parent.left + rect.width / 2,
+                y: rect.top - parent.top + rect.height / 2
+            };
         }
 
-        function addLog(text, type = "") {
-            const entry = document.createElement('div');
-            entry.className = `log-entry ${type}`;
-            entry.innerText = `> ${text}`;
-            logPanel.appendChild(entry);
-            logPanel.scrollTop = logPanel.scrollHeight;
-            if (logPanel.children.length > 12) logPanel.removeChild(logPanel.children[1]);
+        function drawLine(id1, id2, type = 'normal') {
+            const p1 = getCenter(nodes[id1]);
+            const p2 = getCenter(nodes[id2]);
+            
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+            line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+            line.setAttribute('class', type === 'local' ? 'line active-local' : 'line');
+            line.setAttribute('id', `line-${id1}-${id2}`);
+            svg.appendChild(line);
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, width, height);
-
-            // Connections
-            ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(width * nodes.laptop.x, height * nodes.laptop.y);
-            ctx.lineTo(width * nodes.router.x, height * nodes.router.y);
-            ctx.stroke();
-
-            ctx.setLineDash([5, 5]);
-            ctx.beginPath();
-            ctx.moveTo(width * nodes.router.x, height * nodes.router.y);
-            ctx.lineTo(width * nodes.server.x, height * nodes.server.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Nodes
-            Object.values(nodes).forEach(node => {
-                const x = width * node.x, y = height * node.y;
-                ctx.fillStyle = "#0d1117"; ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = node.color; ctx.stroke();
-                ctx.fillStyle = node.color; ctx.font = '900 20px "Font Awesome 6 Free"';
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(node.icon, x, y);
-                ctx.fillStyle = theme.text; ctx.font = '10px "JetBrains Mono"'; ctx.fillText(node.label, x, y + 45);
-            });
-
-            // Update/Draw Packets
-            for (let i = packets.length - 1; i >= 0; i--) {
-                const p = packets[i];
-                ctx.fillStyle = p.color; ctx.shadowBlur = 10; ctx.shadowColor = p.color;
-                ctx.beginPath(); ctx.arc(p.currX, p.currY, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-
-                if (p.update()) packets.splice(i, 1);
-            }
-            requestAnimationFrame(draw);
-        }
-
-        class Packet {
-            constructor(type) {
-                this.type = type;
-                this.stage = 0; // 0:ToRouter, 1:Paused, 2:ToWAN, 3:BackToRouter, 4:BackToPC
-                this.prog = 0;
-                this.color = theme.accent;
-                this.currX = width * nodes.laptop.x;
-                this.currY = height * nodes.laptop.y;
-            }
-
-            update() {
-                let start, end;
-
-                if (this.stage === 0) { // PC -> Router
-                    start = nodes.laptop; end = nodes.router;
-                    this.prog += 0.015;
-                    this.move(start, end);
-                    if (this.prog >= 1) { this.stage = 1; this.prog = 0; this.process(); }
-                }
-                else if (this.stage === 2) { // Router -> Internet
-                    start = nodes.router; end = nodes.server;
-                    this.prog += 0.015;
-                    this.move(start, end);
-                    if (this.prog >= 1) {
-                        this.stage = 3; this.prog = 0;
-                        this.color = theme.purple;
-                        addLog("Target reached. External server responding...", "success");
-                    }
-                }
-                else if (this.stage === 3) { // Internet -> Router
-                    start = nodes.server; end = nodes.router;
-                    this.prog += 0.02;
-                    this.move(start, end);
-                    if (this.prog >= 1) {
-                        this.stage = 4; this.prog = 0;
-                        addLog("Ingress packet arrived at Gateway.", "info");
-                    }
-                }
-                else if (this.stage === 4) { // Router -> PC
-                    start = nodes.router; end = nodes.laptop;
-                    this.prog += 0.02;
-                    this.move(start, end);
-                    if (this.prog >= 1) {
-                        statusLabel.innerText = "IDLE";
-                        addLog("Data successfully routed back to internal host.", "info");
-                        return true;
-                    }
-                }
-                return false;
-            }
-
-            move(s, e) {
-                this.currX = (width * s.x) + (width * e.x - width * s.x) * this.prog;
-                this.currY = (height * s.y) + (height * e.y - height * s.y) * this.prog;
-            }
-
-            process() {
-                statusLabel.innerText = "INSPECTING";
-                scanLine.style.display = "block";
-                addLog(`Packet Ingress: [${this.type}] from 192.168.1.10`, "info");
-                setTimeout(() => addLog("Analyzing L3 Destination IP...", "process"), 600);
-                setTimeout(() => addLog("Found match in Routing Table: WAN_01", "process"), 1200);
-                setTimeout(() => {
-                    scanLine.style.display = "none";
-                    statusLabel.innerText = "FORWARDING";
-                    this.stage = 2;
-                }, 2000);
+        function setupTopo(mode) {
+            svg.innerHTML = ''; // Clear lines
+            
+            if (mode === 'google') {
+                nodes.printer.style.display = 'none';
+                nodes.router.style.display = 'block';
+                nodes.isp.style.display = 'block';
+                // Reset layout
+                drawLine('pc', 'router');
+                drawLine('router', 'isp');
+            } else if (mode === 'printer') {
+                nodes.printer.style.display = 'block';
+                nodes.router.style.display = 'block'; // Router acts as switch
+                nodes.isp.style.display = 'none';
+                drawLine('pc', 'router');
+                drawLine('router', 'printer'); // PC -> Router/Switch -> Printer
             }
         }
 
-        function startSim(type) {
-            if (packets.length > 0) return;
-            statusLabel.innerText = "UPLINKING";
-            packets.push(new Packet(type));
+        // Run on load and resize
+        window.addEventListener('resize', () => setupTopo('google'));
+        setTimeout(() => setupTopo('google'), 100);
+
+        // --- UTILS ---
+        function log(msg) {
+            const time = new Date().toLocaleTimeString('en-US', {hour12:false, minute:'2-digit', second:'2-digit'});
+            const div = document.createElement('div');
+            div.className = 'log-line highlight';
+            div.innerHTML = `<span class="time">${time}</span> <span>${msg}</span>`;
+            logPanel.prepend(div);
+        }
+        function clearLog() { logPanel.innerHTML = ''; }
+
+        function updateBubble(nodeId, text) {
+            document.getElementById(`text-${nodeId}`).innerText = text;
         }
 
-        window.addEventListener('resize', resize);
-        resize();
-        draw();
+        // --- ANIMATION STEP ---
+        async function step(nodeId, duration, statusMsg, bubbleMsg) {
+            // 1. Move packet to Node
+            const pos = getCenter(nodes[nodeId]);
+            packet.style.left = pos.x + 'px';
+            packet.style.top = pos.y + 'px';
+            packet.style.opacity = 1;
+            
+            // 2. Highlight Node
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active-step'));
+            nodes[nodeId].classList.add('active-step');
+
+            // 3. Update Text
+            if (bubbleMsg) {
+                const bubbleText = document.querySelector(`#node-${nodeId} .decision-text`);
+                if(bubbleText) bubbleText.innerText = bubbleMsg;
+            }
+            if (statusMsg) statusText.innerText = statusMsg;
+
+            // 4. Wait
+            await new Promise(r => setTimeout(r, duration));
+        }
+
+        // --- SCENARIOS ---
+
+        async function runScenario(type) {
+            if (isAnimating) return;
+            isAnimating = true;
+            clearLog();
+            
+            setupTopo(type); // Ensure lines are correct
+            await new Promise(r => setTimeout(r, 100)); // allow render
+
+            if (type === 'google') {
+                // GOOGLE SCENARIO
+                log("Starting request to Google (8.8.8.8)...");
+                stepCounter.innerText = "Step 1/3";
+                
+                // Step 1: PC
+                await step('pc', 2000, "PC checking Routing Table...", "Destination 8.8.8.8 is NOT local (192.168.1.x). Sending to Gateway.");
+                log("PC: Destination is external. Forwarding to Default Gateway.");
+
+                // Move to Router
+                stepCounter.innerText = "Step 2/3";
+                document.getElementById('line-pc-router').classList.add('active');
+                await step('router', 2000, "Router processing...", "I don't know 8.8.8.8. Forwarding to my ISP.");
+                log("Router: Packet received. Forwarding to WAN (ISP).");
+
+                // Move to ISP
+                stepCounter.innerText = "Step 3/3";
+                document.getElementById('line-router-isp').classList.add('active');
+                await step('isp', 2000, "Delivered!", "Packet reached the Internet Backbone.");
+                log("ISP: Connection successful. Handshaking with Google.");
+                
+                packet.style.background = '#22c55e';
+                packet.innerText = "ACK";
+                await new Promise(r => setTimeout(r, 1000));
+
+            } else {
+                // PRINTER SCENARIO
+                log("Starting print job to 192.168.1.50...");
+                stepCounter.innerText = "Step 1/3";
+                
+                // Step 1: PC
+                await step('pc', 2000, "PC checking subnet...", "Destination 192.168.1.50 IS local! No Gateway needed.");
+                log("PC: Destination is on Local Network (LAN).");
+
+                // Step 2: Switch/Router (Layer 2)
+                stepCounter.innerText = "Step 2/3";
+                document.getElementById('line-pc-router').classList.add('active-local'); // Green line
+                packet.style.background = 'var(--accent)';
+                await step('router', 2000, "Switching...", "Mac Address found on Port 4 (Printer).");
+                log("Switch: Forwarding frame directly to Printer.");
+
+                // Step 3: Printer
+                stepCounter.innerText = "Step 3/3";
+                document.getElementById('line-router-printer').classList.add('active-local');
+                await step('printer', 2000, "Printing...", "Receiving Data...");
+                log("Printer: Data received. Printing started.");
+            }
+
+            // Cleanup
+            packet.style.opacity = 0;
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active-step'));
+            document.querySelectorAll('.line').forEach(l => l.classList.remove('active', 'active-local'));
+            packet.style.background = 'var(--info)';
+            packet.innerText = "DATA";
+            statusText.innerText = "Finished";
+            isAnimating = false;
+        }
+
     </script>
 </body>
-
 </html>

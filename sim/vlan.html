@@ -1,362 +1,464 @@
+<!-- START OF FILE switch.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | Advanced Switch Simulator</title>
     
-    <!-- SEO METADATA -->
-    <meta name="description" content="Interactive Switch Visualizer: Learn how Layer 2 switches use CAM tables to map MAC addresses to physical ports and handle unicast vs broadcast traffic.">
-    <meta name="author" content="The Void">
-    
-    <title>The Void | Virtual Lab: Switching Logic</title>
-    
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-
+    
     <style>
         /* --- CORE THEME --- */
         :root {
-            --bg-body: #0f172a;       
-            --bg-card: #1e293b;       
-            --bg-input: #0d1117;
-            --text-main: #f8fafc;     
-            --text-muted: #94a3b8;    
-            --accent: #22c55e;
-            --accent-glow: rgba(34, 197, 94, 0.3);
-            --danger: #ef4444;        
-            --purple: #8b5cf6;
-            --warning: #f59e0b;
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            --accent: #22c55e; /* Success/Known */
+            --info: #0ea5e9;   /* Logic */
+            --purple: #8b5cf6; /* MACs */
+            --warning: #f59e0b; /* Flood/Unknown */
+            --danger: #ef4444; /* Drop/Attack */
             --border: #334155;
-            --font-head: 'Poppins', sans-serif;
-            --font-body: 'Inter', sans-serif;
+
+            --font-ui: 'Inter', sans-serif;
             --font-code: 'JetBrains Mono', monospace;
-            --radius: 12px;
+            --font-head: 'Poppins', sans-serif;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: var(--font-body);
-            line-height: 1.7;
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
             background-image: radial-gradient(#1e293b 1px, transparent 1px);
-            background-size: 40px 40px;
+            background-size: 30px 30px;
         }
 
-        .reading-progress {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 3px;
-            background: transparent; z-index: 1000;
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; padding: 0 25px;
+            justify-content: space-between; flex-shrink: 0;
+            z-index: 20;
         }
-        .reading-bar {
-            height: 100%; width: 100%;
-            background: linear-gradient(90deg, var(--accent), var(--purple));
-            box-shadow: 0 0 10px var(--accent-glow);
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--info); font-size: 1.2rem; }
+        .btn-back {
+            background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+            padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;
         }
-
-        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
-
-        .top-nav {
-            padding: 20px 0; border-bottom: 1px solid var(--border);
-            margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between;
-        }
-        .back-link {
-            display: flex; align-items: center; gap: 8px; color: var(--text-muted);
-            font-weight: 500; text-decoration: none; transition: color 0.2s;
-        }
-        .back-link:hover { color: var(--accent); }
-
-        header { margin-bottom: 40px; }
-        h1 { font-size: 2.2rem; margin-bottom: 10px; color: var(--text-main); }
-        .meta-badge {
-            display: inline-flex; align-items: center; background: rgba(34, 197, 94, 0.1);
-            padding: 5px 15px; border-radius: 50px; font-size: 0.8rem;
-            color: var(--accent); border: 1px solid rgba(34, 197, 94, 0.3);
-            font-family: var(--font-code); text-transform: uppercase;
-        }
+        .btn-back:hover { border-color: var(--info); color: var(--text-main); }
 
         /* --- LAYOUT --- */
-        .layout-grid {
-            display: grid; grid-template-columns: 320px 1fr; gap: 40px;
+        .workspace {
+            flex: 1; display: grid; grid-template-columns: 320px 1fr;
+            overflow: hidden; height: calc(100vh - 60px);
         }
 
-        /* --- CAM TABLE TERMINAL --- */
-        .terminal {
-            background: var(--bg-input); border: 1px solid var(--border);
-            border-radius: 8px; padding: 20px; font-family: var(--font-code);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3); height: 500px;
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.95);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex; flex-direction: column;
+            z-index: 10; overflow: hidden; height: 100%;
+        }
+
+        .section-title { color: var(--info); font-weight: 700; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; margin-bottom: 10px; flex-shrink: 0; }
+        
+        .tutorial-box {
+            background: rgba(255,255,255,0.05);
+            border-left: 3px solid var(--info);
+            padding: 12px; border-radius: 4px; font-size: 0.8rem;
+            line-height: 1.4; color: var(--text-muted); margin-bottom: 15px; flex-shrink: 0;
+        }
+
+        /* CAM TABLE */
+        .cam-table-wrapper {
+            background: #000; border: 1px solid var(--border); border-radius: 6px;
+            padding: 10px; font-family: var(--font-code); font-size: 0.75rem;
+            margin-bottom: 15px; flex: 1; min-height: 0; 
             display: flex; flex-direction: column;
         }
-        .terminal-header { display: flex; gap: 6px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; }
-        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
         
-        .cam-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; color: #c9d1d9; }
-        .cam-table th { text-align: left; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
-        .cam-table td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .highlight-row { color: var(--accent); font-weight: bold; background: rgba(34, 197, 94, 0.05); }
+        .cam-header { display: flex; justify-content: space-between; color: var(--purple); border-bottom: 1px dashed var(--border); padding-bottom: 5px; margin-bottom: 5px; font-weight: bold; flex-shrink: 0; }
+        .cam-content { overflow-y: auto; flex: 1; }
+        .cam-row { display: flex; justify-content: space-between; padding: 3px 0; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .cam-row span:last-child { color: var(--accent); }
 
-        /* --- CANVAS AREA --- */
-        .sim-container {
-            background: var(--bg-card); border: 1px solid var(--border);
-            border-radius: var(--radius); position: relative;
-            overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        /* CONTROLS */
+        .control-panel {
+            margin-top: auto; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
         }
-        #networkCanvas { width: 100%; height: 500px; background: #0d1117; cursor: crosshair; }
-
-        .scan-line {
-            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
-            background: var(--accent); box-shadow: 0 0 15px var(--accent);
-            display: none; z-index: 5; animation: scan 1.5s linear infinite;
+        .btn-action {
+            width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+            color: var(--text-main); padding: 10px; border-radius: 6px;
+            cursor: pointer; text-align: left; font-family: var(--font-ui); font-size: 0.85rem;
+            transition: 0.2s;
         }
-        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+        .btn-action:hover { border-color: var(--info); background: rgba(14, 165, 233, 0.1); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .status-badge {
-            position: absolute; top: 20px; left: 20px;
-            background: rgba(0,0,0,0.8); padding: 5px 15px; border-radius: 50px;
-            border: 1px solid var(--border); font-family: var(--font-code);
-            font-size: 0.7rem; color: var(--accent);
+        /* --- VISUALIZER --- */
+        .visualizer-container {
+            position: relative; background: rgba(0,0,0,0.2);
+            overflow: hidden; display: flex; flex-direction: column;
         }
 
-        /* --- CONTROLS --- */
-        .controls {
-            margin-top: 25px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
-        }
-        .btn-send {
-            background: rgba(34, 197, 94, 0.1); border: 1px solid var(--accent);
-            color: var(--accent); padding: 12px; border-radius: 8px; cursor: pointer;
-            font-family: var(--font-code); font-size: 0.8rem; font-weight: bold;
-            transition: all 0.2s; text-transform: uppercase;
-        }
-        .btn-send:hover { background: var(--accent); color: #000; box-shadow: 0 0 15px var(--accent-glow); }
-        .btn-clear {
-            background: transparent; border: 1px solid var(--border);
-            color: var(--text-muted); padding: 12px; border-radius: 8px; cursor: pointer;
-            font-family: var(--font-code); font-size: 0.8rem;
-        }
+        .topo-area { flex: 1; position: relative; }
 
-        @media (max-width: 900px) {
-            .layout-grid { grid-template-columns: 1fr; }
+        #svg-lines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
         }
+        .line { stroke: var(--border); stroke-width: 2; fill: none; transition: stroke 0.3s; }
+        .line.active { stroke: var(--info); stroke-width: 3; }
+        .line.flood { stroke: var(--warning); stroke-width: 3; stroke-dasharray: 5; }
+
+        /* NODES */
+        .node {
+            position: absolute; width: 90px; height: 90px;
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-family: var(--font-code); font-size: 0.75rem; color: var(--text-muted);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 2; transition: all 0.3s;
+        }
+        .node-icon { font-size: 1.8rem; margin-bottom: 4px; }
+        .node-mac { color: var(--purple); font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 4px; font-size: 0.65rem; }
+        .node-port { position: absolute; font-size: 0.6rem; color: var(--text-muted); background: var(--bg-dark); padding: 1px 4px; border-radius: 3px; }
+
+        /* Node States */
+        .node.flash-green { border-color: var(--accent); box-shadow: 0 0 20px var(--accent); transform: scale(1.1); }
+        .node.flash-red { border-color: var(--danger); box-shadow: 0 0 20px var(--danger); }
+        
+        #node-switch { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 110px; height: 110px; border-color: var(--info); z-index: 5; }
+        
+        /* PACKET */
+        .packet {
+            position: absolute; width: 24px; height: 16px; 
+            border-radius: 4px; box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            z-index: 10; opacity: 0; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 8px; font-weight: bold; color: #000;
+        }
+        .pkt-data { background: var(--info); }
+        .pkt-flood { background: var(--warning); }
+        .pkt-ack { background: var(--accent); }
+
+        /* LOGS */
+        .console-panel {
+            height: 130px; background: var(--bg-dark); border-top: 1px solid var(--border);
+            padding: 10px 15px; font-family: var(--font-code); font-size: 0.8rem; overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .log-entry { margin-bottom: 5px; opacity: 0.8; display: flex; gap: 10px; }
+        .log-time { color: var(--text-muted); width: 60px; }
+        .log-msg { flex: 1; }
+        
+        .c-flood { color: var(--warning); }
+        .c-learn { color: var(--purple); font-weight: bold; }
+        .c-drop { color: var(--danger); }
+        .c-success { color: var(--accent); }
+
     </style>
 </head>
 <body>
 
-    <div class="reading-progress"><div class="reading-bar"></div></div>
-
-    <div class="container">
-        <nav class="top-nav">
-            <a href="/modules/08-devices.html" class="back-link">← Back to Module 08</a>
-            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">V-LAB 08B</span>
-        </nav>
-
-        <header>
-            <span class="meta-badge">Layer 2 Switch Lab</span>
-            <h1>Switch Logic Visualizer</h1>
-            <p style="color: var(--text-muted);">Watch the Switch learn MAC addresses in real-time. Send packets to see how the <strong>CAM Table</strong> prevents unnecessary broadcasts.</p>
-        </header>
-
-        <div class="layout-grid">
-            <!-- CAM TABLE -->
-            <aside class="sidebar">
-                <div class="terminal">
-                    <div class="terminal-header">
-                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-                        <span style="margin-left: 10px; font-size: 0.7rem; color: var(--text-muted);">MAC_ADDRESS_TABLE</span>
-                    </div>
-                    <table class="cam-table">
-                        <thead>
-                            <tr><th>MAC ADDRESS</th><th>PORT</th></tr>
-                        </thead>
-                        <tbody id="camBody">
-                            <!-- Entries added dynamically -->
-                            <tr><td colspan="2" style="text-align:center; padding-top:20px; color:var(--text-muted);">Table Empty.</td></tr>
-                        </tbody>
-                    </table>
-                    <div style="margin-top:auto; font-size:0.7rem; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-                        * Entries automatically age out in real enterprise switches.
-                    </div>
-                </div>
-            </aside>
-
-            <!-- SIMULATION -->
-            <main>
-                <div class="sim-container">
-                    <div class="status-badge">ENGINE_STATUS: <span id="simStatus">IDLE</span></div>
-                    <div class="scan-line" id="scanLine"></div>
-                    <canvas id="networkCanvas"></canvas>
-                </div>
-
-                <div class="controls">
-                    <button class="btn-send" onclick="sendPacket('A', 'B')">PC-A ➔ PC-B</button>
-                    <button class="btn-send" onclick="sendPacket('B', 'C')">PC-B ➔ PC-C</button>
-                    <button class="btn-send" onclick="sendPacket('C', 'A')">PC-C ➔ PC-A</button>
-                    <button class="btn-clear" onclick="clearTable()">Clear CAM Table</button>
-                </div>
-
-                <div style="margin-top: 30px; padding: 20px; background: rgba(34, 197, 94, 0.05); border: 1px dashed var(--accent); border-radius: var(--radius);">
-                    <p style="font-size: 0.9rem; color: var(--text-muted);">
-                        <strong style="color: var(--accent);">Observation:</strong> The first time you send a packet to a new PC, the switch <strong>floods</strong> all ports (broadcast). Once the destination MAC is learned, it uses <strong>unicast</strong> (direct path).
-                    </p>
-                </div>
-            </main>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+            Switch Simulator (Layer 2)
         </div>
+        <a href="../modules/08-devices.html" class="btn-back">← Back</a>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+            <div class="section-title">Concept: Flooding vs Forwarding</div>
+            <div class="tutorial-box">
+                If the Switch <strong>doesn't know</strong> where a destination MAC is, it <strong>FLOODS</strong> the packet to everyone (except the sender).<br><br>
+                Once the device replies, the Switch <strong>LEARNS</strong> the port, and future packets are sent directly.
+            </div>
+
+            <div class="section-title">CAM Table (Mac Address Table)</div>
+            <div class="cam-table-wrapper">
+                <div class="cam-header"><span>MAC ADDRESS</span><span>PORT</span></div>
+                <div class="cam-content" id="cam-rows">
+                    <div style="text-align:center; color:#555; padding-top:20px;">[ Empty ]</div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <button class="btn-action" id="btn-ab" onclick="startSequence('A', 'B')">
+                    1. Send PC A → PC B
+                </button>
+                <button class="btn-action" id="btn-ca" onclick="startSequence('C', 'A')">
+                    2. Send PC C → PC A
+                </button>
+                <button class="btn-action" style="color:var(--danger); border-color:var(--border);" onclick="clearSwitch()">
+                    Reset / Clear Table
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-container">
+            <div class="topo-area" id="topo-area">
+                <svg id="svg-lines"></svg>
+
+                <div class="node" id="node-switch">
+                    <span class="node-icon">🖧</span>
+                    <span style="font-weight:bold; color:var(--text-main)">SWITCH</span>
+                </div>
+
+                <!-- NODES -->
+                <div class="node" id="node-pc-a" style="top: 20%; left: 20%;">
+                    <span class="node-icon">💻</span><span>PC A</span><span class="node-mac">AA:AA</span>
+                    <span class="node-port" style="bottom:-10px;">Port 1</span>
+                </div>
+                <div class="node" id="node-pc-b" style="top: 20%; right: 20%;">
+                    <span class="node-icon">💻</span><span>PC B</span><span class="node-mac">BB:BB</span>
+                    <span class="node-port" style="bottom:-10px;">Port 2</span>
+                </div>
+                <div class="node" id="node-pc-c" style="bottom: 20%; left: 20%;">
+                    <span class="node-icon">💻</span><span>PC C</span><span class="node-mac">CC:CC</span>
+                    <span class="node-port" style="top:-10px;">Port 3</span>
+                </div>
+                <div class="node" id="node-pc-d" style="bottom: 20%; right: 20%;">
+                    <span class="node-icon">💻</span><span>PC D</span><span class="node-mac">DD:DD</span>
+                    <span class="node-port" style="top:-10px;">Port 4</span>
+                </div>
+            </div>
+
+            <div class="console-panel" id="console">
+                <div class="log-entry"><span class="log-time">[SYS]</span><span class="log-msg">Switch powered on. CAM Table empty.</span></div>
+            </div>
+        </main>
     </div>
 
     <script>
-        const canvas = document.getElementById('networkCanvas');
-        const ctx = canvas.getContext('2d');
-        const scanLine = document.getElementById('scanLine');
-        const statusLabel = document.getElementById('simStatus');
-        const camBody = document.getElementById('camBody');
+        // --- CONFIG ---
+        const macTable = {}; 
+        const macs = { "A": "AA:AA", "B": "BB:BB", "C": "CC:CC", "D": "DD:DD" };
+        const ports = { "A": 1, "B": 2, "C": 3, "D": 4 };
+        let isBusy = false;
 
-        let width, height;
-        let packets = [];
-        let camTable = {}; // MAC: Port
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-area');
+        const svg = document.getElementById('svg-lines');
+        const consoleEl = document.getElementById('console');
+        const camRows = document.getElementById('cam-rows');
 
-        const nodes = {
-            switch: { x: 0.5, y: 0.5, icon: "\uf233", label: "L2 SWITCH", color: "#f59e0b", id: "SW" },
-            A: { x: 0.2, y: 0.3, icon: "\uf108", label: "PC-A", color: "#22c55e", mac: "00:AA:11", port: "Fa0/1" },
-            B: { x: 0.2, y: 0.7, icon: "\uf108", label: "PC-B", color: "#22c55e", mac: "00:BB:22", port: "Fa0/2" },
-            C: { x: 0.8, y: 0.5, icon: "\uf108", label: "PC-C", color: "#22c55e", mac: "00:CC:33", port: "Fa0/3" }
-        };
-
-        function resize() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = 500;
-            width = canvas.width;
-            height = canvas.height;
+        // --- LOGIC ---
+        function log(msg, type='') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12:false, minute:'2-digit', second:'2-digit' });
+            const row = document.createElement('div');
+            row.className = 'log-entry';
+            row.innerHTML = `<span class="log-time">[${time}]</span><span class="log-msg ${type}">${msg}</span>`;
+            consoleEl.prepend(row);
         }
 
-        function updateCamUI() {
-            if (Object.keys(camTable).length === 0) {
-                camBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding-top:20px; color:var(--text-muted);">Table Empty.</td></tr>';
+        function updateCam() {
+            camRows.innerHTML = '';
+            const keys = Object.keys(macTable);
+            if(keys.length === 0) {
+                camRows.innerHTML = '<div style="text-align:center; color:#555; padding-top:20px;">[ Empty ]</div>';
                 return;
             }
-            camBody.innerHTML = Object.entries(camTable).map(([mac, port]) => `
-                <tr id="row-${mac.replace(/:/g,'')}"><td>${mac}</td><td>${port}</td></tr>
-            `).join('');
-        }
-
-        function clearTable() {
-            camTable = {};
-            updateCamUI();
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, width, height);
-
-            // Connections
-            ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
-            ['A', 'B', 'C'].forEach(key => {
-                ctx.beginPath();
-                ctx.moveTo(width * nodes[key].x, height * nodes[key].y);
-                ctx.lineTo(width * nodes.switch.x, height * nodes.switch.y);
-                ctx.stroke();
+            keys.forEach(mac => {
+                const port = macTable[mac];
+                const div = document.createElement('div');
+                div.className = 'cam-row';
+                div.innerHTML = `<span>${mac}</span><span>Port ${port}</span>`;
+                camRows.appendChild(div);
             });
-
-            // Draw Nodes
-            Object.values(nodes).forEach(node => {
-                const x = width * node.x, y = height * node.y;
-                ctx.fillStyle = "#0d1117"; ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = node.color; ctx.stroke();
-                ctx.fillStyle = node.color; ctx.font = '900 20px "Font Awesome 6 Free"';
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(node.icon, x, y);
-                ctx.fillStyle = "#94a3b8"; ctx.font = '10px "JetBrains Mono"'; ctx.fillText(node.label, x, y + 45);
-                if(node.mac) ctx.fillText(node.mac, x, y + 58);
-            });
-
-            // Packets
-            for (let i = packets.length - 1; i >= 0; i--) {
-                const p = packets[i];
-                ctx.fillStyle = p.color; ctx.shadowBlur = 10; ctx.shadowColor = p.color;
-                ctx.beginPath(); ctx.arc(p.currX, p.currY, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-                if (p.update()) packets.splice(i, 1);
-            }
-            requestAnimationFrame(draw);
         }
 
-        class Packet {
-            constructor(srcKey, destKey) {
-                this.src = nodes[srcKey];
-                this.dest = nodes[destKey];
-                this.stage = 0; // 0:ToSwitch, 1:Learning/Processing, 2:Forwarding
-                this.prog = 0;
-                this.color = "#22c55e";
-                this.currX = width * this.src.x;
-                this.currY = height * this.src.y;
-                this.clones = []; // Used for flooding
-            }
+        // --- ANIMATION ENGINE ---
+        function getPos(id) {
+            const el = document.getElementById(id);
+            const rect = el.getBoundingClientRect();
+            const parent = topo.getBoundingClientRect();
+            return { x: rect.left - parent.left + rect.width/2, y: rect.top - parent.top + rect.height/2 };
+        }
 
-            update() {
-                if (this.stage === 0) { // To Switch
-                    this.prog += 0.02;
-                    this.currX = (width * this.src.x) + (width * nodes.switch.x - width * this.src.x) * this.prog;
-                    this.currY = (height * this.src.y) + (height * nodes.switch.y - height * this.src.y) * this.prog;
-                    if (this.prog >= 1) { this.stage = 1; this.prog = 0; this.process(); }
-                } 
-                else if (this.stage === 2) { // Forwarding
-                    this.prog += 0.02;
-                    if (this.clones.length > 0) {
-                        this.clones.forEach(c => {
-                            c.currX = (width * nodes.switch.x) + (width * c.target.x - width * nodes.switch.x) * this.prog;
-                            c.currY = (height * nodes.switch.y) + (height * c.target.y - height * nodes.switch.y) * this.prog;
-                            // Draw the clone
-                            ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(c.currX, c.currY, 6, 0, Math.PI * 2); ctx.fill();
-                        });
-                    } else {
-                        this.currX = (width * nodes.switch.x) + (width * this.dest.x - width * nodes.switch.x) * this.prog;
-                        this.currY = (height * nodes.switch.y) + (height * this.dest.y - height * nodes.switch.y) * this.prog;
-                    }
+        function drawLines() {
+            svg.innerHTML = '';
+            ['a','b','c','d'].forEach(id => {
+                const p1 = getPos(`node-pc-${id}`);
+                const p2 = getPos('node-switch');
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('id', `line-${id.toUpperCase()}`);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
+            });
+        }
+        setTimeout(drawLines, 100);
+        window.addEventListener('resize', drawLines);
 
-                    if (this.prog >= 1) {
-                        statusLabel.innerText = "IDLE";
-                        return true;
-                    }
-                }
-                return false;
-            }
-
-            process() {
-                statusLabel.innerText = "LEARNING";
-                scanLine.style.display = "block";
+        function packetAnim(fromId, toId, type='data', label='') {
+            return new Promise(resolve => {
+                const start = getPos(fromId);
+                const end = getPos(toId);
                 
-                // 1. Learn Source
-                camTable[this.src.mac] = this.src.port;
-                updateCamUI();
-                document.getElementById(`row-${this.src.mac.replace(/:/g,'')}`).classList.add('highlight-row');
+                const pkt = document.createElement('div');
+                pkt.className = `packet pkt-${type}`;
+                pkt.innerText = label;
+                pkt.style.left = start.x + 'px';
+                pkt.style.top = start.y + 'px';
+                topo.appendChild(pkt);
+                
+                // Trigger Reflow
+                pkt.offsetHeight; 
+
+                pkt.style.opacity = 1;
+                pkt.style.transition = 'left 0.8s ease-in-out, top 0.8s ease-in-out';
+                pkt.style.left = end.x + 'px';
+                pkt.style.top = end.y + 'px';
 
                 setTimeout(() => {
-                    statusLabel.innerText = "LOOKUP";
-                    // 2. Check Destination
-                    if (camTable[this.dest.mac]) {
-                        statusLabel.innerText = "UNICAST";
-                        this.clones = []; // Targeted
-                    } else {
-                        statusLabel.innerText = "FLOODING";
-                        this.color = "#ef4444";
-                        // Flood to all except source
-                        this.clones = Object.keys(nodes)
-                            .filter(k => k !== 'switch' && k !== Object.keys(nodes).find(key => nodes[key] === this.src))
-                            .map(k => ({ target: nodes[k], currX: 0, currY: 0 }));
-                    }
-                    scanLine.style.display = "none";
-                    this.stage = 2;
-                }, 1200);
+                    pkt.remove();
+                    resolve();
+                }, 800);
+            });
+        }
+
+        function flashNode(id, type) {
+            const el = document.getElementById(id);
+            el.classList.add(type);
+            setTimeout(() => el.classList.remove(type), 500);
+        }
+
+        // --- SCENARIO LOGIC ---
+        async function startSequence(src, dst) {
+            if(isBusy) return;
+            isBusy = true;
+            document.querySelectorAll('button').forEach(b => b.disabled = true);
+
+            const srcMac = macs[src];
+            const dstMac = macs[dst];
+            const srcPort = ports[src];
+
+            // 1. SEND PC -> SWITCH
+            log(`PC ${src} sends frame to ${dstMac}`, 'c-text');
+            document.getElementById(`line-${src}`).classList.add('active');
+            await packetAnim(`node-pc-${src.toLowerCase()}`, 'node-switch', 'data', 'DATA');
+            document.getElementById(`line-${src}`).classList.remove('active');
+
+            // 2. SWITCH LEARNS SOURCE
+            if(!macTable[srcMac]) {
+                macTable[srcMac] = srcPort;
+                log(`Switch learns ${srcMac} is on Port ${srcPort}`, 'c-learn');
+                updateCam();
+                await new Promise(r => setTimeout(r, 400));
+            } else {
+                log(`Switch refreshes entry for ${srcMac}`, 'c-learn');
             }
+
+            // 3. SWITCH DECIDES (Flood vs Unicast)
+            if(macTable[dstMac]) {
+                // KNOWN DESTINATION
+                const dstPort = macTable[dstMac];
+                log(`Switch knows ${dstMac} is on Port ${dstPort}. Unicasting.`, 'c-success');
+                
+                document.getElementById(`line-${dst}`).classList.add('active');
+                await packetAnim('node-switch', `node-pc-${dst.toLowerCase()}`, 'data', 'DATA');
+                document.getElementById(`line-${dst}`).classList.remove('active');
+                
+                flashNode(`node-pc-${dst.toLowerCase()}`, 'flash-green');
+                log(`PC ${dst} received data.`, 'c-success');
+
+            } else {
+                // UNKNOWN DESTINATION -> FLOOD
+                log(`Destination ${dstMac} UNKNOWN. Flooding to all ports...`, 'c-flood');
+                
+                const floodPromises = [];
+                ['A','B','C','D'].forEach(pc => {
+                    if(pc !== src) {
+                        // Visual Flood Line
+                        const line = document.getElementById(`line-${pc}`);
+                        line.classList.add('flood');
+                        
+                        // Send Packet
+                        floodPromises.push(
+                            packetAnim('node-switch', `node-pc-${pc.toLowerCase()}`, 'flood', '?')
+                            .then(() => {
+                                line.classList.remove('flood');
+                                if(pc === dst) {
+                                    // Correct Recipient
+                                    flashNode(`node-pc-${pc.toLowerCase()}`, 'flash-green');
+                                    log(`PC ${pc}: MAC Match! Accepting frame.`, 'c-success');
+                                    return true; // Return true if this is the target
+                                } else {
+                                    // Wrong Recipient
+                                    flashNode(`node-pc-${pc.toLowerCase()}`, 'flash-red');
+                                    log(`PC ${pc}: MAC Mismatch. Dropped.`, 'c-drop');
+                                    return false;
+                                }
+                            })
+                        );
+                    }
+                });
+
+                // Wait for all flooded packets to land
+                const results = await Promise.all(floodPromises);
+                
+                // 4. AUTO-REPLY (ACK) LOGIC
+                // If the destination received it, it sends an ACK back
+                if(results.includes(true)) {
+                    await new Promise(r => setTimeout(r, 600));
+                    log(`PC ${dst} sending Reply (ACK) to ${srcMac}...`, 'c-text');
+                    
+                    // ACK: PC -> Switch
+                    document.getElementById(`line-${dst}`).classList.add('active');
+                    await packetAnim(`node-pc-${dst.toLowerCase()}`, 'node-switch', 'ack', 'ACK');
+                    document.getElementById(`line-${dst}`).classList.remove('active');
+
+                    // Switch Learns Destination MAC from the ACK
+                    const dstPort = ports[dst];
+                    if(!macTable[dstMac]) {
+                        macTable[dstMac] = dstPort;
+                        log(`Switch learns ${dstMac} is on Port ${dstPort}`, 'c-learn');
+                        updateCam();
+                        await new Promise(r => setTimeout(r, 400));
+                    }
+
+                    // ACK: Switch -> Source (Known Unicast because Switch learned Source in Step 2)
+                    log(`Switch forwarding ACK to ${srcMac} (Port ${srcPort})`, 'c-success');
+                    document.getElementById(`line-${src}`).classList.add('active');
+                    await packetAnim('node-switch', `node-pc-${src.toLowerCase()}`, 'ack', 'ACK');
+                    document.getElementById(`line-${src}`).classList.remove('active');
+                    
+                    flashNode(`node-pc-${src.toLowerCase()}`, 'flash-green');
+                    log(`Cycle Complete. Switch now knows both MACs.`, 'c-success');
+                }
+            }
+
+            isBusy = false;
+            document.querySelectorAll('button').forEach(b => b.disabled = false);
         }
 
-        function sendPacket(s, d) {
-            if (packets.length > 0) return;
-            packets.push(new Packet(s, d));
+        function clearSwitch() {
+            if(isBusy) return;
+            for(let k in macTable) delete macTable[k];
+            updateCam();
+            log('Switch reset. CAM Table cleared.', 'c-drop');
         }
 
-        window.addEventListener('resize', resize);
-        resize();
-        draw();
     </script>
 </body>
 </html>

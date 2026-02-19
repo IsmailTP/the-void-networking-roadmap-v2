@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | Ping Simulator</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; 
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --info: #0ea5e9;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Prevents the whole page from scrolling */
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .brand { font-family: 'Poppins', sans-serif; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden; /* Contain workspace */
+            height: calc(100vh - 60px); /* Strictly bound to remaining screen */
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .mission-title { color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); color: var(--accent); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--accent); border-color: var(--accent); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .hint-box {
+            margin-top: auto;
+            background: rgba(14, 165, 233, 0.1);
+            border-left: 3px solid var(--info);
+            padding: 15px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            line-height: 1.5;
+            transition: all 0.3s ease;
+        }
+        .hint-label { display: block; font-weight: bold; color: var(--info); font-size: 0.8rem; text-transform: uppercase; margin-bottom: 6px; }
+        .hint-box code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; font-family: var(--font-code); color: var(--accent); }
+
+        /* --- TERMINAL UI --- */
+        .terminal-wrapper {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-body);
+            min-height: 0; /* CRITICAL BUG FIX: Allows flex children to shrink */
+            overflow: hidden; /* Contains the terminal */
+        }
+        
+        .terminal-header {
+            background: #161b22;
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0; /* Stop header from squishing */
+        }
+        .term-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot-red { background: #ff5f56; }
+        .dot-yel { background: #ffbd2e; }
+        .dot-grn { background: #27c93f; }
+        .term-title { margin-left: 10px; font-family: var(--font-ui); font-size: 0.85rem; color: var(--text-muted); }
+
+        .terminal {
+            flex: 1;
+            min-height: 0; /* CRITICAL BUG FIX: Forces scrollbar inside this div */
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 0 0 8px 8px;
+            padding: 20px;
+            font-family: var(--font-code);
+            font-size: 0.95rem;
+            color: #c9d1d9;
+            overflow-y: auto; /* Enables proper vertical scrolling */
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .term-output { white-space: pre-wrap; margin-bottom: 10px; line-height: 1.4; }
+        
+        .term-input-line { display: flex; align-items: center; }
+        .prompt { color: var(--accent); margin-right: 10px; font-weight: bold; }
+        
+        .term-input {
+            flex: 1; background: transparent; border: none; color: #fff; font-family: var(--font-code); font-size: 0.95rem; outline: none;
+        }
+        
+        .ping-active-indicator {
+            position: absolute; top: 85px; right: 40px; display: none; align-items: center; gap: 10px; background: rgba(34, 197, 94, 0.1); border: 1px solid var(--accent); padding: 5px 15px; border-radius: 20px; font-family: var(--font-code); font-size: 0.8rem; color: var(--accent);
+        }
+        .ping-pulse { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 1s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.7); } 70% { opacity: 0.5; box-shadow: 0 0 0 10px rgba(34,197,94,0); } 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+
+        /* Status Colors */
+        .color-success { color: var(--accent); }
+        .color-error { color: var(--danger); }
+        .color-info { color: var(--info); }
+        .color-warn { color: var(--warning); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 11a9 9 0 0 1 9 9"></path>
+                <path d="M4 4a16 16 0 0 1 16 16"></path>
+                <circle cx="5" cy="19" r="1"></circle>
+            </svg>
+            Ping Simulator
+        </div>
+        <a href="../modules/01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+            <div>
+                <div class="mission-title">Mission: Network Diagnostics</div>
+                <p class="mission-desc">Use the <code>ping</code> command to test connectivity, measure latency, and identify routing failures.</p>
+            </div>
+
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Test Local Interface
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Ping a Domain Name
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Limit Ping Count (-c)
+                </li>
+                <li class="task-item" id="task-4">
+                    <div class="task-checkbox"></div> Ping an Offline Host
+                </li>
+            </ul>
+
+            <div class="hint-box" id="hint-box">
+                <span class="hint-label">Next Step:</span>
+                <span id="hint-text">To check if your own network card is working, ping the loopback address. Type: <code>ping 127.0.0.1</code></span>
+            </div>
+        </aside>
+
+        <main class="terminal-wrapper">
+            <div class="terminal-header">
+                <div class="term-dot dot-red"></div>
+                <div class="term-dot dot-yel"></div>
+                <div class="term-dot dot-grn"></div>
+                <div class="term-title">root@kali: ~</div>
+            </div>
+            
+            <div class="terminal" id="terminal" onclick="focusInput()">
+                <div class="term-output" id="output">The Void Network Diagnostics Terminal v1.0<br>Type 'help' for hints.<br><br></div>
+                <div class="term-input-line" id="input-line">
+                    <span class="prompt">root@kali:~#</span>
+                    <input type="text" class="term-input" id="cmd-input" autocomplete="off" spellcheck="false" autofocus>
+                </div>
+            </div>
+            
+            <div class="ping-active-indicator" id="ping-indicator">
+                <div class="ping-pulse"></div> Transmitting ICMP
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- STATE & DOM ---
+        const input = document.getElementById('cmd-input');
+        const output = document.getElementById('output');
+        const terminal = document.getElementById('terminal');
+        const inputLine = document.getElementById('input-line');
+        const hintText = document.getElementById('hint-text');
+        const pingIndicator = document.getElementById('ping-indicator');
+
+        let isPinging = false;
+        let pingInterval;
+        let currentPingCount = 0;
+        let targetPingCount = 4; // Default ICMP requests sent in sim before stopping automatically
+
+        const tasks = { t1: false, t2: false, t3: false, t4: false };
+
+        // Keep focus on input
+        function focusInput() {
+            if (!isPinging) input.focus();
+        }
+
+        // --- COMMAND LISTENER ---
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const cmd = input.value.trim();
+                input.value = '';
+                
+                if (cmd !== '') {
+                    print(`root@kali:~# ${cmd}`, '');
+                    processCommand(cmd);
+                }
+            }
+            
+            // Allow Ctrl+C to abort ping
+            if (e.ctrlKey && e.key === 'c' && isPinging) {
+                abortPing();
+            }
+        });
+
+        function print(text, className = '') {
+            const div = document.createElement('div');
+            if (className) div.className = className;
+            div.innerHTML = text;
+            output.appendChild(div);
+            
+            // Ensure DOM paints before scrolling to bottom
+            requestAnimationFrame(() => {
+                terminal.scrollTop = terminal.scrollHeight;
+            });
+        }
+
+        // --- COMMAND LOGIC ---
+        function processCommand(rawCmd) {
+            const args = rawCmd.split(/\s+/);
+            const cmd = args[0].toLowerCase();
+
+            if (cmd === 'clear') {
+                output.innerHTML = '';
+                return;
+            }
+
+            if (cmd === 'help') {
+                print("Commands available:", 'color-info');
+                print("  ping [options] <destination>  - Send ICMP ECHO_REQUEST to network hosts");
+                print("  clear                         - Clear terminal output");
+                print("Options:");
+                print("  -c <count>                    - Stop after sending count ECHO_REQUEST packets");
+                return;
+            }
+
+            if (cmd === 'ping') {
+                if (args.length < 2) {
+                    print("ping: usage error: Destination address required", 'color-error');
+                    return;
+                }
+                startPing(args);
+                return;
+            }
+
+            print(`bash: ${cmd}: command not found`, 'color-error');
+        }
+
+        // --- PING SIMULATION ---
+        function startPing(args) {
+            isPinging = true;
+            inputLine.style.display = 'none';
+            pingIndicator.style.display = 'flex';
+            currentPingCount = 0;
+            targetPingCount = 4; // Default for sim (real linux is infinite)
+            
+            let target = '';
+            let isCountFlagUsed = false;
+
+            // Parse args
+            for (let i = 1; i < args.length; i++) {
+                if (args[i] === '-c' && i + 1 < args.length) {
+                    targetPingCount = parseInt(args[i + 1]);
+                    isCountFlagUsed = true;
+                    updateTask('t3'); // Used -c flag
+                    i++; // skip the number
+                } else if (!args[i].startsWith('-')) {
+                    target = args[i];
+                }
+            }
+
+            if (!target) {
+                abortPing("ping: usage error: Destination address required");
+                return;
+            }
+
+            // Determine Target Behavior
+            let ip = target;
+            let timeBase = 15;
+            let timeVariance = 5;
+            let status = 'success'; // success, timeout, unreachable
+
+            if (target === '127.0.0.1' || target.toLowerCase() === 'localhost') {
+                ip = '127.0.0.1';
+                timeBase = 0.05;
+                timeVariance = 0.02;
+                updateTask('t1');
+            } 
+            else if (target.includes('google.com') || target === '8.8.8.8') {
+                ip = '142.250.190.46';
+                if(target === '8.8.8.8') ip = '8.8.8.8';
+                timeBase = 14.0;
+                timeVariance = 2.5;
+                updateTask('t2');
+            }
+            else if (target.startsWith('10.255') || target === '192.168.1.99') {
+                // Simulate an offline host
+                ip = target;
+                status = 'unreachable';
+                updateTask('t4');
+            }
+            else {
+                // Generic valid-looking IP or domain
+                ip = target.match(/[a-zA-Z]/) ? '93.184.216.34' : target;
+                timeBase = 45.0;
+                timeVariance = 15.0;
+            }
+
+            print(`PING ${target} (${ip}) 56(84) bytes of data.`);
+
+            // Simulation Loop
+            pingInterval = setInterval(() => {
+                currentPingCount++;
+                
+                if (status === 'success') {
+                    let time = (timeBase + (Math.random() * timeVariance)).toFixed(2);
+                    print(`64 bytes from ${ip}: icmp_seq=${currentPingCount} ttl=115 time=${time} ms`);
+                } else if (status === 'unreachable') {
+                    print(`From 192.168.1.1 icmp_seq=${currentPingCount} Destination Host Unreachable`);
+                } else {
+                    print(`Request timeout for icmp_seq ${currentPingCount}`);
+                }
+
+                if (currentPingCount >= targetPingCount) {
+                    finishPing(target, ip, status, currentPingCount);
+                }
+            }, 1000);
+        }
+
+        function finishPing(target, ip, status, count) {
+            clearInterval(pingInterval);
+            print(`<br>--- ${target} ping statistics ---`);
+            
+            if (status === 'success') {
+                print(`${count} packets transmitted, ${count} received, 0% packet loss, time ${count * 1000}ms`);
+            } else {
+                print(`${count} packets transmitted, 0 received, +${count} errors, 100% packet loss, time ${count * 1000}ms`, 'color-error');
+            }
+            
+            resetTerminal();
+        }
+
+        function abortPing(errMsg = null) {
+            clearInterval(pingInterval);
+            if (errMsg) {
+                print(errMsg, 'color-error');
+            } else {
+                print('^C'); // Simulate user pressing Ctrl+C
+            }
+            resetTerminal();
+        }
+
+        function resetTerminal() {
+            isPinging = false;
+            inputLine.style.display = 'flex';
+            pingIndicator.style.display = 'none';
+            setTimeout(() => {
+                focusInput();
+                terminal.scrollTop = terminal.scrollHeight;
+            }, 10);
+        }
+
+        // --- TASK & HINT LOGIC ---
+        function updateTask(id) {
+            if (!tasks[id]) {
+                tasks[id] = true;
+                const el = document.getElementById('task-' + id.replace('t', ''));
+                if (el) el.classList.add('completed');
+                updateHints();
+            }
+        }
+
+        function updateHints() {
+            if (!tasks.t1) {
+                hintText.innerHTML = "To check if your network card is working, ping the loopback address. Type: <code>ping 127.0.0.1</code>";
+            } else if (!tasks.t2) {
+                hintText.innerHTML = "Now check if DNS and the Internet are working. Type: <code>ping google.com</code>";
+            } else if (!tasks.t3) {
+                hintText.innerHTML = "Normally ping runs forever. Limit it to 2 packets using the -c flag. Type: <code>ping -c 2 8.8.8.8</code>";
+            } else if (!tasks.t4) {
+                hintText.innerHTML = "Let's see what a failure looks like. Ping an offline IP. Type: <code>ping 192.168.1.99</code>";
+            } else {
+                hintText.innerHTML = "<strong>Mission Complete!</strong> You understand how to diagnose network connectivity using ICMP.";
+                hintText.parentElement.style.borderColor = "var(--accent)";
+                hintText.parentElement.style.background = "rgba(34, 197, 94, 0.1)";
+            }
+        }
+
+    </script>
+</body>
+</html>

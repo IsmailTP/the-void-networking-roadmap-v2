@@ -6,26 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Void | Network Speed Simulator</title>
 
-    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap"
         rel="stylesheet">
 
     <style>
+        /* --- CORE THEME --- */
         :root {
             --bg-body: #0f172a;
-            --bg-card: #1e293b;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --accent-blue: #3b82f6;
-            --accent-emerald: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-red: #ef4444;
+            --accent: #22c55e;
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --purple: #8b5cf6;
+            --danger: #ef4444;
+            --info: #0ea5e9;
+            --warning: #f59e0b;
             --border: #334155;
-            --font-head: 'Poppins', sans-serif;
-            --font-body: 'Inter', sans-serif;
+
+            --font-ui: 'Inter', sans-serif;
             --font-code: 'JetBrains Mono', monospace;
-            --radius: 16px;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
         }
 
         * {
@@ -37,250 +43,170 @@
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: var(--font-body);
-            padding: 20px;
-            line-height: 1.5;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 1fr 320px;
-            gap: 20px;
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
         }
 
         /* --- HEADER --- */
         header {
-            grid-column: 1 / -1;
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            background: var(--bg-card);
-            padding: 20px 30px;
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-            margin-bottom: 10px;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            z-index: 10;
         }
 
-        header h1 {
+        .brand {
             font-family: var(--font-head);
-            font-size: 1.4rem;
-            background: linear-gradient(90deg, var(--accent-blue), #8b5cf6);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .header-controls {
+            font-weight: 700;
+            color: var(--info);
             display: flex;
+            align-items: center;
             gap: 10px;
+            font-size: 1.2rem;
         }
 
-        /* --- BUTTONS --- */
-        .btn {
-            padding: 10px 20px;
-            border-radius: 50px;
-            font-weight: bold;
-            font-family: var(--font-body);
-            cursor: pointer;
-            border: none;
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
             transition: all 0.2s;
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.85rem;
         }
 
-        .btn-primary {
-            background: var(--accent-blue);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
-        }
-
-        .btn-reset {
-            background: var(--bg-body);
-            color: var(--text-muted);
-            border: 1px solid var(--border);
-        }
-
-        .btn-reset:hover {
-            border-color: var(--text-main);
+        .btn-back:hover {
             color: var(--text-main);
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
         }
 
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        /* --- VISUALIZER CARD --- */
-        .visualizer-card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-            padding: 40px;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
             overflow: hidden;
-            background-image: radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 20px 20px;
+            height: calc(100vh - 60px);
         }
 
-        .node {
-            text-align: center;
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
             z-index: 5;
         }
 
-        .node-icon {
-            width: 60px;
-            height: 60px;
-            background: var(--bg-body);
-            border: 2px solid var(--border);
-            border-radius: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 8px;
-            font-size: 1.5rem;
-            transition: border-color 0.3s;
-        }
-
-        .node-label {
-            font-size: 0.75rem;
-            font-weight: bold;
-            color: var(--text-muted);
-            font-family: var(--font-code);
-        }
-
-        /* The Data Pipe */
-        .pipe {
-            flex: 1;
-            height: 20px;
-            background: var(--bg-body);
-            margin: 0 20px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            position: relative;
-            overflow: visible;
-        }
-
-        .packet {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 10px;
-            height: 10px;
-            background: var(--accent-blue);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--accent-blue);
-            z-index: 10;
-        }
-
-        .packet.lost {
-            background: var(--accent-red);
-            box-shadow: 0 0 10px var(--accent-red);
-        }
-
-        .latency-line {
-            position: absolute;
-            bottom: -30px;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: var(--border);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .latency-line span {
-            background: var(--bg-card);
-            padding: 0 10px;
-            font-size: 0.7rem;
-            font-family: var(--font-code);
-            color: var(--text-muted);
-        }
-
-        /* --- STATS GRID --- */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .stat-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 15px;
-            border-radius: var(--radius);
-            text-align: center;
-        }
-
-        .stat-label {
-            font-size: 0.65rem;
-            color: var(--text-muted);
+        .mission-title {
+            color: var(--info);
+            font-weight: 700;
             text-transform: uppercase;
+            font-size: 0.9rem;
             letter-spacing: 1px;
             margin-bottom: 5px;
         }
 
-        .stat-value {
-            font-family: var(--font-code);
-            font-size: 1.2rem;
+        .mission-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        .task-list {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+
+        .task-item.completed {
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
+            color: var(--info);
+        }
+
+        .task-checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--text-muted);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .task-item.completed .task-checkbox {
+            background: var(--info);
+            border-color: var(--info);
+        }
+
+        .task-item.completed .task-checkbox::after {
+            content: '✓';
+            color: #000;
+            font-size: 12px;
             font-weight: bold;
         }
 
-        .stat-unit {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            font-weight: normal;
-        }
-
-        .throughput-box {
-            border-color: var(--accent-emerald);
-            background: rgba(16, 185, 129, 0.05);
-        }
-
-        .throughput-value {
-            color: var(--accent-emerald);
-            font-size: 1.5rem;
-        }
-
-        /* --- CONTROLS --- */
-        .controls-card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 15px;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            padding: 25px;
         }
 
         .control-group {
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         .control-header {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
         }
 
         .control-label {
-            font-size: 0.85rem;
             font-weight: 600;
+            color: var(--text-main);
         }
 
         .control-value {
             font-family: var(--font-code);
-            font-size: 0.8rem;
-            color: var(--accent-blue);
+            color: var(--info);
         }
 
         input[type=range] {
@@ -290,42 +216,281 @@
             border-radius: 5px;
             appearance: none;
             outline: none;
+            border: 1px solid var(--border);
         }
 
         input[type=range]::-webkit-slider-thumb {
             appearance: none;
             width: 16px;
             height: 16px;
-            background: var(--accent-blue);
+            background: var(--info);
             border-radius: 50%;
             cursor: pointer;
+            border: 2px solid #fff;
         }
 
         .presets {
-            margin-top: 20px;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
+            margin-bottom: 20px;
         }
 
         .preset-btn {
-            background: var(--bg-body);
+            background: var(--bg-panel);
             border: 1px solid var(--border);
             color: var(--text-muted);
-            padding: 6px;
-            border-radius: 6px;
-            font-size: 0.7rem;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
             cursor: pointer;
+            font-family: var(--font-ui);
+            transition: all 0.2s;
         }
 
         .preset-btn:hover {
-            border-color: var(--accent-blue);
+            border-color: var(--info);
             color: var(--text-main);
         }
 
-        @media (max-width: 900px) {
-            .container {
+        .btn-action {
+            display: block;
+            width: 100%;
+            background: var(--info);
+            border: 1px solid var(--info);
+            color: #000;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            font-family: var(--font-ui);
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+
+        .btn-action:hover {
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-action.playing {
+            background: var(--warning);
+            border-color: var(--warning);
+        }
+
+        .btn-action.playing:hover {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Nodes */
+        .node {
+            background: var(--bg-panel);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            width: 120px;
+            z-index: 5;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+        }
+
+        .node-icon {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .node-name {
+            font-family: var(--font-head);
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        /* The Data Pipe */
+        .pipe-wrapper {
+            flex: 1;
+            max-width: 600px;
+            position: relative;
+            margin: 0 15px;
+        }
+
+        .pipe {
+            height: 24px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: visible;
+            /* Let packets explode outside */
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .latency-label {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            padding: 2px 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-family: var(--font-code);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .packet {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: var(--info);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--info);
+            z-index: 10;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+
+        .packet.lost {
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1;
+            min-height: 0;
+            background: var(--bg-dark);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console-header {
+            padding: 10px 20px;
+            background: #161b22;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--font-head);
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .console-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .stat-val {
+            font-family: var(--font-code);
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .stat-unit {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: normal;
+        }
+
+        .stat-card.primary {
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.05);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.1);
+        }
+
+        .stat-card.primary .stat-val {
+            color: var(--accent);
+        }
+
+        .stat-card.primary .stat-label {
+            color: var(--accent);
+        }
+
+        .analogy-box {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(14, 165, 233, 0.1);
+            border-left: 3px solid var(--info);
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            display: none;
+        }
+
+        @media(max-width: 900px) {
+            .layout-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
             }
 
             .stats-grid {
@@ -337,170 +502,238 @@
 
 <body>
 
-    <div class="container">
-        <!-- HEADER -->
-        <header>
-            <div>
-                <h1>Network Speed Simulator</h1>
-                <p style="font-size: 0.75rem; color: var(--text-muted);">Visualize Bandwidth vs. Latency vs. Throughput
-                </p>
-            </div>
-            <div class="header-controls">
-                <button class="btn btn-reset" onclick="resetStats()">RESET</button>
-                <button class="btn btn-primary" id="playBtn" onclick="togglePlay()">START SIM</button>
-            </div>
-        </header>
-
-        <!-- MAIN SIMULATION AREA -->
-        <div style="grid-column: 1 / 1;">
-            <div class="visualizer-card">
-                <div class="node">
-                    <div class="node-icon" id="node-client">💻</div>
-                    <div class="node-label">CLIENT</div>
-                </div>
-
-                <div class="pipe" id="pipe">
-                    <div class="latency-line"><span id="latency-display">500ms RTT</span></div>
-                    <!-- Packets injected here -->
-                </div>
-
-                <div class="node">
-                    <div class="node-icon" id="node-server">☁️</div>
-                    <div class="node-label">SERVER</div>
-                </div>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="stat-label">Bandwidth</div>
-                    <div class="stat-value"><span id="stat-bw">10</span> <span class="stat-unit">Mbps</span></div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label">Latency</div>
-                    <div class="stat-value"><span id="stat-lat">500</span> <span class="stat-unit">ms</span></div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label">Packet Loss</div>
-                    <div class="stat-value"><span id="stat-loss">0</span> <span class="stat-unit">%</span></div>
-                </div>
-                <div class="stat-box throughput-box">
-                    <div class="stat-label" style="color: var(--accent-emerald);">Actual Throughput</div>
-                    <div class="stat-value throughput-value" id="stat-throughput">0.0</div>
-                    <div class="stat-unit">Mbps</div>
-                </div>
-            </div>
-
-            <div
-                style="margin-top: 20px; padding: 20px; background: rgba(59, 130, 246, 0.05); border-radius: var(--radius); border: 1px solid rgba(59, 130, 246, 0.1); font-size: 0.85rem;">
-                <span style="color: var(--accent-blue); font-weight: bold;">Analogy:</span>
-                Bandwidth is the <strong>width of the pipe</strong>, Latency is the <strong>length of the pipe</strong>,
-                and Throughput is the <strong>actual water</strong> coming out the other end.
-            </div>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                <line x1="8" y1="2" x2="8" y2="18"></line>
+                <line x1="16" y1="6" x2="16" y2="22"></line>
+            </svg>
+            Speed & Bandwidth Simulator
         </div>
+        <a href="../modules/01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
 
-        <!-- CONTROLS SIDEBAR -->
-        <aside class="controls-card">
-            <div class="control-group">
-                <div class="control-header">
-                    <span class="control-label">Bandwidth</span>
-                    <span class="control-value" id="val-bw">10 Mbps</span>
-                </div>
-                <input type="range" id="input-bw" min="1" max="100" value="10" oninput="updateParams()">
+    <div class="workspace">
+
+        <aside class="sidebar">
+            <div>
+                <div class="mission-title">Mission: Performance Analysis</div>
+                <p class="mission-desc">Observe the relationship between Bandwidth (pipe width), Latency (pipe length),
+                    and Packet Loss.</p>
             </div>
 
-            <div class="control-group">
-                <div class="control-header">
-                    <span class="control-label">Latency</span>
-                    <span class="control-value" id="val-lat">500 ms</span>
-                </div>
-                <input type="range" id="input-lat" min="10" max="2000" value="500" oninput="updateParams()">
-            </div>
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Start Data Transfer
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Test '4G LTE' Preset
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Introduce Packet Loss
+                </li>
+            </ul>
 
-            <div class="control-group">
-                <div class="control-header">
-                    <span class="control-label">Packet Loss</span>
-                    <span class="control-value" id="val-loss">0 %</span>
-                </div>
-                <input type="range" id="input-loss" min="0" max="50" value="0" oninput="updateParams()">
-            </div>
-
-            <div style="border-top: 1px solid var(--border); padding-top: 20px;">
-                <span class="stat-label">Presets</span>
+            <div class="generator-box">
                 <div class="presets">
                     <button class="preset-btn" onclick="setPreset(50, 20, 0)">Fiber Optic</button>
                     <button class="preset-btn" onclick="setPreset(20, 100, 1)">4G LTE</button>
                     <button class="preset-btn" onclick="setPreset(5, 600, 2)">Satellite</button>
                     <button class="preset-btn" onclick="setPreset(2, 1200, 15)">Bad WiFi</button>
                 </div>
+
+                <div class="control-group">
+                    <div class="control-header">
+                        <span class="control-label">Bandwidth (Capacity)</span>
+                        <span class="control-value" id="val-bw">10 Mbps</span>
+                    </div>
+                    <input type="range" id="input-bw" min="1" max="100" value="10" oninput="updateParams()">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-header">
+                        <span class="control-label">Latency (Delay)</span>
+                        <span class="control-value" id="val-lat">500 ms</span>
+                    </div>
+                    <input type="range" id="input-lat" min="10" max="2000" value="500" oninput="updateParams()">
+                </div>
+
+                <div class="control-group" style="margin-bottom: 25px;">
+                    <div class="control-header">
+                        <span class="control-label">Packet Loss</span>
+                        <span class="control-value" id="val-loss">0 %</span>
+                    </div>
+                    <input type="range" id="input-loss" min="0" max="50" value="0" oninput="updateParams()">
+                </div>
+
+                <button class="btn-action" id="btn-toggle" onclick="togglePlay()">
+                    ▶ Start Transfer
+                </button>
             </div>
         </aside>
+
+        <main class="visualizer-wrapper">
+
+            <div class="topo-container">
+                <div class="node">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">Client</span>
+                </div>
+
+                <div class="pipe-wrapper">
+                    <div class="pipe" id="pipe"></div>
+                    <div class="latency-label" id="latency-display">500ms RTT</div>
+                </div>
+
+                <div class="node">
+                    <span class="node-icon">☁️</span>
+                    <span class="node-name">Server</span>
+                </div>
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <span>📊 Live Telemetry</span>
+                    <span id="status-indicator" style="color: var(--text-muted); font-weight: normal;">Status:
+                        Idle</span>
+                </div>
+                <div class="console-content relative">
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Config Bandwidth</span>
+                            <div><span class="stat-val" id="stat-bw">10</span> <span class="stat-unit">Mbps</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Network Latency</span>
+                            <div><span class="stat-val" id="stat-lat">500</span> <span class="stat-unit">ms</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Packet Loss</span>
+                            <div><span class="stat-val" id="stat-loss">0</span> <span class="stat-unit">%</span></div>
+                        </div>
+                        <div class="stat-card primary">
+                            <span class="stat-label">Actual Throughput</span>
+                            <div><span class="stat-val" id="stat-throughput">0.0</span> <span
+                                    class="stat-unit">Mbps</span></div>
+                        </div>
+                    </div>
+
+                    <div class="analogy-box" id="analogy">
+                        <strong style="color: var(--info);">Analogy:</strong> Bandwidth is the <strong>width of the
+                            pipe</strong>, Latency is the <strong>length of the pipe</strong>, and Throughput is the
+                        <strong>actual water</strong> coming out the other end.
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
     </div>
 
     <script>
-        // Simulation Constants
+        // --- Simulation Constants ---
         const PACKET_SIZE_BITS = 10000;
 
-        // State
+        // --- State ---
         let isPlaying = false;
         let bandwidth = 10;
         let latency = 500;
         let packetLoss = 0;
 
         let packets = [];
-        let totalSent = 0;
         let receivedBits = 0;
         let lastTime = 0;
         let spawnTimer = 0;
         let throughputInterval = 0;
 
+        const tasks = { t1: false, t2: false, t3: false };
+
+        // --- DOM Elements ---
+        const inBw = document.getElementById('input-bw');
+        const inLat = document.getElementById('input-lat');
+        const inLoss = document.getElementById('input-loss');
+
+        const valBw = document.getElementById('val-bw');
+        const valLat = document.getElementById('val-lat');
+        const valLoss = document.getElementById('val-loss');
+
+        const statBw = document.getElementById('stat-bw');
+        const statLat = document.getElementById('stat-lat');
+        const statLoss = document.getElementById('stat-loss');
+
+        const pipeEl = document.getElementById('pipe');
+        const latDisplay = document.getElementById('latency-display');
+        const throughputDisplay = document.getElementById('stat-throughput');
+        const btnToggle = document.getElementById('btn-toggle');
+        const statusIndicator = document.getElementById('status-indicator');
+
+        // --- Logic ---
         function updateParams() {
-            bandwidth = parseInt(document.getElementById('input-bw').value);
-            latency = parseInt(document.getElementById('input-lat').value);
-            packetLoss = parseInt(document.getElementById('input-loss').value);
+            bandwidth = parseInt(inBw.value);
+            latency = parseInt(inLat.value);
+            packetLoss = parseInt(inLoss.value);
 
-            document.getElementById('val-bw').innerText = bandwidth + " Mbps";
-            document.getElementById('val-lat').innerText = latency + " ms";
-            document.getElementById('val-loss').innerText = packetLoss + " %";
+            valBw.innerText = bandwidth + " Mbps";
+            valLat.innerText = latency + " ms";
+            valLoss.innerText = packetLoss + " %";
 
-            document.getElementById('stat-bw').innerText = bandwidth;
-            document.getElementById('stat-lat').innerText = latency;
-            document.getElementById('stat-loss').innerText = packetLoss;
-            document.getElementById('latency-display').innerText = latency + "ms RTT";
+            statBw.innerText = bandwidth;
+            statLat.innerText = latency;
+            statLoss.innerText = packetLoss;
+            latDisplay.innerText = latency + "ms RTT";
+
+            // Visual feedback on pipe width based on bandwidth
+            const minHeight = 10;
+            const maxHeight = 40;
+            const newHeight = minHeight + ((bandwidth / 100) * (maxHeight - minHeight));
+            pipeEl.style.height = newHeight + "px";
+
+            // Task checking
+            if (packetLoss > 0 && isPlaying) completeTask(3);
         }
 
         function setPreset(bw, lat, loss) {
-            document.getElementById('input-bw').value = bw;
-            document.getElementById('input-lat').value = lat;
-            document.getElementById('input-loss').value = loss;
+            inBw.value = bw;
+            inLat.value = lat;
+            inLoss.value = loss;
             updateParams();
+
+            if (bw === 20 && lat === 100 && loss === 1) completeTask(2);
         }
 
         function togglePlay() {
             isPlaying = !isPlaying;
-            const btn = document.getElementById('playBtn');
+
             if (isPlaying) {
-                btn.innerText = "PAUSE SIM";
-                btn.style.background = "var(--accent-amber)";
+                btnToggle.innerHTML = "⏸ Pause Transfer";
+                btnToggle.classList.add('playing');
+                statusIndicator.innerText = "Status: Transmitting...";
+                statusIndicator.style.color = "var(--accent)";
+                document.getElementById('analogy').style.display = "block";
+
                 lastTime = performance.now();
                 requestAnimationFrame(animate);
 
+                // Calculate throughput every 500ms
                 throughputInterval = setInterval(() => {
                     const mbps = (receivedBits * 2) / 1000000;
-                    document.getElementById('stat-throughput').innerText = mbps.toFixed(1);
+                    throughputDisplay.innerText = mbps.toFixed(1);
                     receivedBits = 0;
                 }, 500);
-            } else {
-                btn.innerText = "START SIM";
-                btn.style.background = "var(--accent-blue)";
-                clearInterval(throughputInterval);
-            }
-        }
 
-        function resetStats() {
-            packets.forEach(p => p.el.remove());
-            packets = [];
-            receivedBits = 0;
-            document.getElementById('stat-throughput').innerText = "0.0";
+                completeTask(1);
+            } else {
+                btnToggle.innerHTML = "▶ Start Transfer";
+                btnToggle.classList.remove('playing');
+                statusIndicator.innerText = "Status: Paused";
+                statusIndicator.style.color = "var(--warning)";
+                clearInterval(throughputInterval);
+                throughputDisplay.innerText = "0.0";
+                receivedBits = 0;
+            }
         }
 
         function animate(time) {
@@ -514,21 +747,25 @@
             const spawnInterval = 1000 / ((bandwidth * 1000000) / PACKET_SIZE_BITS);
             spawnTimer += deltaTime;
 
-            if (spawnTimer >= spawnInterval) {
-                spawnTimer = 0;
+            // Cap spawning to prevent browser crash on extreme settings
+            let spawnsThisFrame = 0;
+            while (spawnTimer >= spawnInterval && spawnsThisFrame < 10) {
+                spawnTimer -= spawnInterval;
                 createPacket();
+                spawnsThisFrame++;
             }
 
             // 2. Move Packets
             for (let i = packets.length - 1; i >= 0; i--) {
                 const p = packets[i];
+                // Distance to move based on latency. Higher latency = slower move speed across the UI.
                 const moveAmount = (deltaTime / latency) * 100;
                 p.progress += moveAmount;
 
                 // Handle mid-pipe drop
                 if (p.isLost && p.progress >= p.dropPoint) {
+                    p.el.style.transform = 'translate(-50%, -50%) scale(2.5)';
                     p.el.style.opacity = '0';
-                    p.el.style.transform = 'translateY(-50%) scale(2)';
                     setTimeout(() => p.el.remove(), 300);
                     packets.splice(i, 1);
                     continue;
@@ -552,7 +789,12 @@
             const isLost = Math.random() * 100 < packetLoss;
             const el = document.createElement('div');
             el.className = 'packet' + (isLost ? ' lost' : '');
-            document.getElementById('pipe').appendChild(el);
+
+            // Random vertical scatter inside the pipe
+            const topOffset = 20 + Math.random() * 60;
+            el.style.top = topOffset + '%';
+
+            pipeEl.appendChild(el);
 
             packets.push({
                 el: el,
@@ -562,7 +804,14 @@
             });
         }
 
-        // Initialize
+        function completeTask(taskId) {
+            if (!tasks[`t${taskId}`]) {
+                tasks[`t${taskId}`] = true;
+                document.getElementById(`task-${taskId}`).classList.add('completed');
+            }
+        }
+
+        // Initialize UI
         updateParams();
     </script>
 </body>

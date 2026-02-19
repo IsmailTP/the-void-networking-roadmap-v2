@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | DNS Spoofing (Beginner Mode)</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* Good/Safe */
+            --danger: #ef4444; /* Hacker/Bad */
+            --info: #0ea5e9;   /* Neutral/Information */
+            --warning: #f59e0b; 
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--danger); font-weight: 700; text-transform: uppercase; font-size: 1rem; letter-spacing: 1px; margin-bottom: 10px; }
+        
+        .analogy-box {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid var(--danger);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .step-list { list-style: none; margin-bottom: 20px; }
+        .step-item {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+        .step-item.active {
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
+            color: var(--text-main);
+            transform: scale(1.02);
+        }
+        .step-item.danger-active {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--text-main);
+            transform: scale(1.02);
+        }
+
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--info); border: 1px solid var(--info);
+            color: #000; padding: 12px; margin-bottom: 8px; border-radius: 6px;
+            cursor: pointer; text-align: center; font-family: var(--font-head); font-weight: bold; font-size: 1rem; transition: 0.2s;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); transform: translateY(-2px); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--border); color: var(--text-muted); background: var(--bg-panel); box-shadow: none; transform: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 10px; border-radius: 6px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.9rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--text-main); color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.2);
+        }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 4; stroke-dasharray: 8; fill: none; transition: all 0.3s; }
+
+        /* Nodes */
+        .node {
+            position: absolute;
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 12px;
+            padding: 15px; text-align: center; width: 160px; z-index: 2;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5); font-family: var(--font-ui);
+            transition: all 0.3s ease;
+        }
+        .node-icon { font-size: 3rem; margin-bottom: 10px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; margin-bottom: 5px; display: block; color: var(--text-main); font-size: 1.1rem; }
+        .node-desc { font-size: 0.8rem; color: var(--text-muted); display: block; line-height: 1.3;}
+
+        /* Topology Positioning - Simplified for Beginners */
+        #node-vic { left: 10%; top: 50%; transform: translateY(-50%); border-color: var(--accent); }
+        
+        .right-nodes {
+            position: absolute; right: 10%; top: 40px; bottom: 40px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            align-items: center; z-index: 2; width: 180px;
+        }
+        .right-nodes .node { position: relative; width: 100%; }
+
+        #node-dns { border-color: var(--info); }
+        #node-bank { border-color: var(--accent); }
+        #node-att { border-color: var(--danger); box-shadow: 0 0 20px rgba(239,68,68,0.3); }
+
+        /* Animations */
+        .node.active { transform: translateY(-50%) scale(1.1); box-shadow: 0 0 30px rgba(255,255,255,0.2); }
+        .right-nodes .node.active { transform: scale(1.1); }
+
+        /* Animated Packet (Speech Bubble Style) */
+        .packet {
+            position: absolute; padding: 8px 15px; z-index: 10;
+            border-radius: 20px; color: #fff; font-size: 0.95rem; font-weight: bold;
+            transform: translate(-50%, -50%); opacity: 0; font-family: var(--font-head);
+            white-space: nowrap; pointer-events: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .packet::after {
+            content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+            border-width: 8px 8px 0; border-style: solid; display: block; width: 0;
+        }
+
+        /* --- CONSOLE / STORY BOX --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 2px solid var(--border);
+            display: flex; flex-direction: column;
+            padding: 30px;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .story-text {
+            font-family: var(--font-ui); font-size: 1.4rem; line-height: 1.6; color: var(--text-main);
+            max-width: 800px; animation: fadeIn 0.5s ease-in-out;
+        }
+        .story-highlight { color: var(--info); font-weight: bold; }
+        .story-danger { color: var(--danger); font-weight: bold; }
+
+        @keyframes fadeIn { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            How DNS Spoofing Works
+        </div>
+        <a href="../modules/06-dns.html" class="btn-back">← Back to Course</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-title">The Simple Explanation</div>
+            <div class="analogy-box">
+                Think of DNS like the <strong>Internet's Phonebook</strong>. <br><br>
+                When you type "Bank.com", your computer asks the Phonebook for the Bank's real IP address.<br><br>
+                <strong>Spoofing</strong> is when a Hacker intercepts that question and yells back a fake address before the real phonebook can answer.
+            </div>
+
+            <ul class="step-list">
+                <li class="step-item" id="step-1">
+                    <strong>1. The Request</strong><br>
+                    You ask where the Bank is.
+                </li>
+                <li class="step-item" id="step-2">
+                    <strong>2. The Lie (Spoofing)</strong><br>
+                    The Hacker replies with a fake address.
+                </li>
+                <li class="step-item" id="step-3">
+                    <strong>3. The Theft</strong><br>
+                    You unknowingly send your password to the Hacker.
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <button class="btn-action" id="btn-next" onclick="playNextStep()">
+                    Start Story
+                </button>
+                <button class="btn-reset" onclick="resetSim()">
+                    Restart
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                <svg id="svg-lines"></svg>
+
+                <div class="node" id="node-vic">
+                    <span class="node-icon">🧑</span>
+                    <span class="node-name">You</span>
+                    <span class="node-desc">Trying to check your bank account.</span>
+                </div>
+
+                <div class="right-nodes">
+                    <div class="node" id="node-dns">
+                        <span class="node-icon">📖</span>
+                        <span class="node-name">The Phonebook</span>
+                        <span class="node-desc">Legitimate DNS Server</span>
+                    </div>
+
+                    <div class="node" id="node-bank">
+                        <span class="node-icon">🏦</span>
+                        <span class="node-name">Real Bank</span>
+                        <span class="node-desc">Where your money is safe.</span>
+                    </div>
+
+                    <div class="node" id="node-att">
+                        <span class="node-icon">🥷</span>
+                        <span class="node-name">The Hacker</span>
+                        <span class="node-desc">Waiting to steal passwords.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="console-wrapper">
+                <div class="story-text" id="story-box">
+                    Welcome! Click <strong>"Start Story"</strong> to see how a hacker steals data using DNS Spoofing.
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- State ---
+        let currentStage = 0;
+        let isAnimating = false;
+
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const storyBox = document.getElementById('story-box');
+        const btnNext = document.getElementById('btn-next');
+
+        const nodes = {
+            vic:  document.getElementById('node-vic'),
+            dns:  document.getElementById('node-dns'),
+            bank: document.getElementById('node-bank'),
+            att:  document.getElementById('node-att')
+        };
+
+        // --- Core Functions ---
+        function setStory(text) {
+            storyBox.innerHTML = text;
+            // Retrigger animation
+            storyBox.style.animation = 'none';
+            storyBox.offsetHeight; 
+            storyBox.style.animation = 'fadeIn 0.5s ease-in-out';
+        }
+
+        function highlightStep(stepNum, danger = false) {
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.classList.remove('active', 'danger-active');
+            });
+            if(stepNum > 0) {
+                document.getElementById(`step-${stepNum}`).classList.add(danger ? 'danger-active' : 'active');
+            }
+        }
+
+        function toggleActive(nodeId, state) {
+            if(state) nodes[nodeId].classList.add('active');
+            else nodes[nodeId].classList.remove('active');
+        }
+
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
+            
+            const draw = (el1, el2) => {
+                const p1 = getCenter(el1);
+                const p2 = getCenter(el2);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
+            };
+            
+            // Draw background paths
+            draw(nodes.vic, nodes.dns);
+            draw(nodes.vic, nodes.bank);
+            draw(nodes.vic, nodes.att);
+        }
+
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        function createBubble(fromNodeId, toNodeId, duration, text, colorVar) {
+            return new Promise(resolve => {
+                const start = getCenter(nodes[fromNodeId]);
+                const end = getCenter(nodes[toNodeId]);
+                
+                const pkt = document.createElement('div');
+                pkt.className = 'packet';
+                pkt.innerText = text;
+                pkt.style.background = `var(--${colorVar})`;
+                
+                // Set triangle color to match
+                const style = document.createElement('style');
+                const uniqueClass = 'bubble-' + Math.floor(Math.random() * 10000);
+                style.innerHTML = `.${uniqueClass}::after { border-top-color: var(--${colorVar}); }`;
+                document.head.appendChild(style);
+                pkt.classList.add(uniqueClass);
+                
+                pkt.style.left = start.x + 'px';
+                pkt.style.top = start.y + 'px';
+                topo.appendChild(pkt);
+                
+                pkt.offsetHeight; 
+                pkt.style.opacity = 1;
+
+                pkt.style.transition = `left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;
+                pkt.style.left = end.x + 'px';
+                pkt.style.top = end.y + 'px';
+
+                setTimeout(() => {
+                    pkt.style.opacity = 0;
+                    setTimeout(() => {
+                        pkt.remove();
+                        style.remove();
+                    }, 300); 
+                    resolve();
+                }, duration);
+            });
+        }
+
+        // --- Scenarios ---
+
+        async function playNextStep() {
+            if (isAnimating) return;
+            isAnimating = true;
+            btnNext.disabled = true;
+
+            if (currentStage === 0) {
+                // Step 1: The Request
+                highlightStep(1);
+                setStory("You type <span class='story-highlight'>Bank.com</span> into your browser. Your computer doesn't know where that is, so it asks the Internet Phonebook (DNS).");
+                
+                toggleActive('vic', true);
+                await createBubble('vic', 'dns', 2000, 'What is the address for Bank.com?', 'info');
+                toggleActive('vic', false);
+                toggleActive('dns', true);
+                
+                await new Promise(r => setTimeout(r, 1000));
+                toggleActive('dns', false);
+                
+                btnNext.innerText = "Next: The Hacker Steps In";
+                btnNext.style.background = "var(--danger)";
+                btnNext.style.borderColor = "var(--danger)";
+                currentStage++;
+            } 
+            else if (currentStage === 1) {
+                // Step 2: The Lie
+                highlightStep(2, true);
+                setStory("Before the real Phonebook can reply, the Hacker yells out a <span class='story-danger'>FAKE</span> address. Your computer trusts the first answer it hears!");
+
+                toggleActive('att', true);
+                
+                // Hacker replies fast, DNS replies slow
+                const fakeReply = createBubble('att', 'vic', 1500, 'Bank.com is at MY address!', 'danger');
+                const realReply = (async () => {
+                    await new Promise(r => setTimeout(r, 1000));
+                    toggleActive('dns', true);
+                    await createBubble('dns', 'vic', 2000, 'Wait, Bank is actually at...', 'info');
+                    toggleActive('dns', false);
+                })();
+
+                await fakeReply;
+                toggleActive('att', false);
+                toggleActive('vic', true);
+                
+                setStory("Your computer saves the Hacker's fake address. When the real Phonebook finally answers, your computer ignores it.");
+                
+                await realReply;
+                toggleActive('vic', false);
+
+                btnNext.innerText = "Next: The Final Result";
+                currentStage++;
+            }
+            else if (currentStage === 2) {
+                // Step 3: The Theft
+                highlightStep(3, true);
+                setStory("Now, you try to log into your bank. But because your computer was tricked, you are actually sending your secret password straight to the Hacker!");
+
+                toggleActive('vic', true);
+                await createBubble('vic', 'att', 2000, 'Here is my Username and Password', 'danger');
+                toggleActive('vic', false);
+                toggleActive('att', true);
+
+                await new Promise(r => setTimeout(r, 1000));
+                setStory("<span class='story-danger'>ATTACK SUCCESSFUL.</span><br>The Hacker stole your credentials because they abused the trust of the DNS system.");
+                
+                setTimeout(() => toggleActive('att', false), 1000);
+
+                btnNext.innerText = "Simulation Finished";
+                btnNext.style.background = "var(--bg-panel)";
+                btnNext.style.borderColor = "var(--border)";
+                btnNext.style.color = "var(--text-muted)";
+                currentStage++;
+            }
+
+            isAnimating = false;
+            if(currentStage < 3) btnNext.disabled = false;
+        }
+
+        function resetSim() {
+            if (isAnimating) return;
+            currentStage = 0;
+            
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+            highlightStep(0);
+            
+            setStory("Welcome! Click <strong>\"Start Story\"</strong> to see how a hacker steals data using DNS Spoofing.");
+            
+            btnNext.innerText = "Start Story";
+            btnNext.style.background = "var(--info)";
+            btnNext.style.borderColor = "var(--info)";
+            btnNext.style.color = "#000";
+            btnNext.disabled = false;
+        }
+
+    </script>
+</body>
+</html>

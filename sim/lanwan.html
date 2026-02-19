@@ -5,452 +5,572 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Void | LAN vs WAN Visualizer</title>
     
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     
     <style>
+        /* --- CORE THEME --- */
         :root {
-            --bg-body: #0f172a;       
-            --bg-card: #1e293b;       
-            --text-main: #f8fafc;     
-            --text-muted: #94a3b8;    
-            --accent: #22c55e;        /* Emerald for LAN */
-            --purple: #8b5cf6;        /* Purple for WAN */
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* LAN Green */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --purple: #8b5cf6; /* WAN Purple */
+            --danger: #ef4444; /* Blocked Red */
+            --info: #0ea5e9;
             --border: #334155;
-            --accent-glow: rgba(34, 197, 94, 0.2);
-            --font-head: 'Poppins', sans-serif;
-            --font-body: 'Inter', sans-serif;
+
+            --font-ui: 'Inter', sans-serif;
             --font-code: 'JetBrains Mono', monospace;
-            --radius: 16px;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
+        
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: var(--font-body);
-            overflow-x: hidden;
-            padding: 20px;
-        }
-
-        /* Container Grid */
-        .sim-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 1fr 320px;
-            gap: 20px;
-        }
-
-        /* Header Area */
-        .sim-header {
-            grid-column: 1 / -1;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            background: var(--bg-card);
-            padding: 20px;
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-        }
-
-        .sim-header h1 {
-            font-family: var(--font-head);
-            font-size: 1.5rem;
-            color: var(--text-main);
-        }
-
-        /* Toggle Switches */
-        .mode-switcher {
-            display: flex;
-            background: var(--bg-body);
-            padding: 5px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-        }
-
-        .mode-btn {
-            padding: 8px 16px;
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-family: var(--font-code);
-            font-size: 0.8rem;
-            cursor: pointer;
-            border-radius: 8px;
-            transition: all 0.3s;
-        }
-
-        .mode-btn.active.lan { background: var(--accent); color: #000; font-weight: bold; }
-        .mode-btn.active.wan { background: var(--purple); color: #fff; font-weight: bold; }
-
-        /* Main Visualizer Card */
-        .visualizer-card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-            position: relative;
-            height: 550px;
-            overflow: hidden;
-            background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
-
-        canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 1;
-        }
-
-        /* Side Info Panel */
-        .info-panel {
+            font-family: var(--font-ui);
+            height: 100vh;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            overflow: hidden; /* Prevents whole-page scrolling */
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
         }
 
-        .stat-card {
-            background: var(--bg-card);
-            padding: 20px;
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-        }
-
-        .stat-card h3 {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 15px;
-        }
-
-        .progress-stat {
-            margin-bottom: 15px;
-        }
-
-        .progress-label {
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
             display: flex;
-            justify-content: space-between;
-            font-size: 0.8rem;
-            margin-bottom: 5px;
-        }
-
-        .progress-bar {
-            height: 6px;
-            background: var(--bg-body);
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            transition: width 0.5s ease;
-        }
-
-        /* Node (Icon) Styling */
-        .node {
-            position: absolute;
-            transform: translate(-50%, -50%);
-            display: flex;
-            flex-direction: column;
             align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
             z-index: 10;
         }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.1);
+        }
 
-        .node-icon {
-            width: 45px;
-            height: 45px;
-            background: var(--bg-body);
-            border: 2px solid var(--border);
-            border-radius: 50%;
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); color: var(--accent); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--accent); border-color: var(--accent); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .generator-box {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .gen-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; font-weight: bold; }
+        .btn-action {
+            display: block; width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+            color: var(--text-main); padding: 10px; margin-bottom: 8px; border-radius: 4px;
+            cursor: pointer; text-align: left; font-family: var(--font-code); font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-action:hover { border-color: var(--accent); color: var(--accent); background: rgba(34, 197, 94, 0.05); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--border); color: var(--text-muted); background: var(--bg-panel); }
+
+        .btn-action.purple:hover { border-color: var(--purple); color: var(--purple); background: rgba(139, 92, 246, 0.05); }
+        .btn-action.red:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.05); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0; /* CRITICAL FIX: prevents flex overflow */
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 2;
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 5px;
-            color: var(--text-muted);
-            transition: all 0.3s;
+            padding: 40px;
+            gap: 50px;
+            min-height: 0; /* CRITICAL FIX */
+            overflow: hidden; /* Keeps SVG and packets within bounds */
         }
 
-        .node.active .node-icon {
-            border-color: var(--accent);
-            color: var(--accent);
-            box-shadow: 0 0 15px var(--accent-glow);
+        /* Network Zones */
+        .zone {
+            border: 2px dashed;
+            border-radius: 12px;
+            padding: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            min-width: 250px;
+            background: rgba(0,0,0,0.2);
+        }
+        .zone-lan { border-color: var(--accent); box-shadow: inset 0 0 30px rgba(34, 197, 94, 0.05); }
+        .zone-wan { border-color: var(--purple); box-shadow: inset 0 0 30px rgba(139, 92, 246, 0.05); }
+        
+        .zone-label {
+            position: absolute; top: -12px; background: var(--bg-body); padding: 0 10px;
+            font-family: var(--font-code); font-size: 0.85rem; font-weight: bold;
+        }
+        .zone-lan .zone-label { color: var(--accent); }
+        .zone-wan .zone-label { color: var(--purple); }
+
+        /* Nodes */
+        .node {
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 15px; text-align: center; width: 140px; z-index: 2; position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-code); font-size: 0.85rem;
+        }
+        .node-icon { font-size: 2rem; margin-bottom: 5px; display: block; }
+        .node-ip { color: var(--text-muted); font-size: 0.75rem; margin-top: 5px; display: block; }
+        
+        .node.active-lan { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+        .node.active-wan { border-color: var(--purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.4); }
+        .node.active-drop { border-color: var(--danger); box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+
+        /* Specific Layout */
+        .lan-hosts { display: flex; gap: 20px; width: 100%; justify-content: space-around; }
+        .central-router { margin: 0 20px; border-width: 3px; border-color: var(--info); }
+        .router-ips { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--info); margin-top: 10px; }
+
+        /* Connecting Lines (Drawn via SVG) */
+        #svg-lines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+        }
+        .line { stroke: var(--border); stroke-width: 2; fill: none; transition: all 0.2s; }
+
+        /* Animated Packet */
+        .packet {
+            position: absolute; width: 14px; height: 14px; border-radius: 50%;
+            background: var(--accent); z-index: 10;
+            transform: translate(-50%, -50%); transition: all linear; opacity: 0;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .packet.wan { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+
+        .drop-x {
+            position: absolute; color: var(--danger); font-weight: bold; font-size: 2rem;
+            transform: translate(-50%, -50%); z-index: 11; display: none; text-shadow: 0 0 10px red;
         }
 
-        .node-label {
-            font-size: 0.7rem;
-            font-family: var(--font-code);
-            color: var(--text-muted);
-            white-space: nowrap;
+        /* --- CONSOLE AREA --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
         }
-
-        /* Live Badge overlay */
-        .live-status {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            z-index: 20;
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(8px);
-            padding: 10px 15px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            font-family: var(--font-code);
-            font-size: 0.75rem;
+        .console-header {
+            padding: 8px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px;
         }
-
-        /* Request Button */
-        .action-btn {
-            position: absolute;
-            bottom: 30px;
-            right: 30px;
-            z-index: 20;
-            padding: 15px 30px;
-            border: none;
-            border-radius: 50px;
-            background: var(--accent);
-            color: #000;
-            font-weight: bold;
-            font-family: var(--font-head);
-            cursor: pointer;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-            transition: all 0.2s;
+        .console-output {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.9rem; line-height: 1.5;
+            min-height: 0; /* CRITICAL FIX: prevents logs from pushing the layout up */
         }
+        .log-entry { margin-bottom: 6px; }
+        .log-time { color: var(--text-muted); margin-right: 10px; }
+        .log-info { color: var(--info); }
+        .log-success { color: var(--accent); }
+        .log-warn { color: var(--warning); }
+        .log-danger { color: var(--danger); }
+        .log-purple { color: var(--purple); }
 
-        .action-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 30px var(--accent-glow); }
-        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        @media (max-width: 900px) {
-            .sim-container { grid-template-columns: 1fr; }
-            .info-panel { grid-row: 2; }
-        }
     </style>
 </head>
 <body>
 
-    <div class="sim-container">
-        
-        <!-- HEADER -->
-        <header class="sim-header">
-            <h1>Infrastructure Visualizer</h1>
-            <div class="mode-switcher">
-                <button class="mode-btn active lan" onclick="switchMode('LAN')">LAN</button>
-                <button class="mode-btn wan" onclick="switchMode('WAN')">WAN</button>
-            </div>
-        </header>
-
-        <!-- MAIN AREA -->
-        <div class="visualizer-card" id="visualizer">
-            <div class="live-status">
-                <div id="status-text" style="color: var(--text-muted);">Status: IDLE</div>
-                <div id="latency-text" style="margin-top: 5px; color: var(--accent);">Latency: --ms</div>
-            </div>
-
-            <canvas id="canvas"></canvas>
-            <div id="node-container"></div>
-
-            <button class="action-btn" id="sendBtn" onclick="sendPacket()">REQUEST DATA</button>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            LAN vs WAN Visualizer
         </div>
+        <a href="/modules/01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
 
-        <!-- SIDEBAR -->
-        <aside class="info-panel">
-            <div class="stat-card">
-                <h3>Network Health</h3>
-                
-                <div class="progress-stat">
-                    <div class="progress-label"><span>Distance</span><span id="label-distance">Short</span></div>
-                    <div class="progress-bar"><div id="bar-distance" class="progress-fill" style="width: 10%; background: var(--accent);"></div></div>
-                </div>
-
-                <div class="progress-stat">
-                    <div class="progress-label"><span>Throughput</span><span id="label-speed">10 Gbps</span></div>
-                    <div class="progress-bar"><div id="bar-speed" class="progress-fill" style="width: 95%; background: var(--accent);"></div></div>
-                </div>
-
-                <div class="progress-stat">
-                    <div class="progress-label"><span>Latency</span><span id="label-latency">&lt; 1ms</span></div>
-                    <div class="progress-bar"><div id="bar-latency" class="progress-fill" style="width: 5%; background: var(--accent);"></div></div>
-                </div>
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div>
+                <div class="mission-title">Mission: Network Scope</div>
+                <p class="mission-desc">Observe how data behaves when traveling inside a local network versus crossing the internet via a router.</p>
             </div>
 
-            <div class="stat-card" style="background: rgba(139, 92, 246, 0.05); border-color: rgba(139, 92, 246, 0.2);">
-                <h3 id="explain-title" style="color: var(--purple);">What is LAN?</h3>
-                <p id="explain-text" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
-                    Connects devices within a limited area like a home or office. Data moves over high-speed hardware you own.
-                </p>
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Send Local Traffic
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Send Internet Traffic (NAT)
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Attempt Direct Inbound
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <div class="gen-title">Traffic Simulator</div>
+                <button class="btn-action" id="btn-lan" onclick="triggerLAN()">
+                    1. Ping PC2 (Local LAN)
+                </button>
+                <button class="btn-action purple" id="btn-wan" onclick="triggerWAN()">
+                    2. Browse Google.com (WAN)
+                </button>
+                <button class="btn-action red" id="btn-inbound" onclick="triggerInbound()">
+                    3. Hacker Ping to PC1 (Inbound)
+                </button>
             </div>
         </aside>
 
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                <svg id="svg-lines"></svg>
+                
+                <div class="packet" id="packet"></div>
+                <div class="drop-x" id="drop-x">✖</div>
+
+                <div class="zone zone-lan">
+                    <span class="zone-label">LAN (Local Area Network)</span>
+                    
+                    <div class="lan-hosts">
+                        <div class="node" id="node-pc1">
+                            <span class="node-icon">💻</span>
+                            <strong>PC 1</strong>
+                            <span class="node-ip">192.168.1.5</span>
+                        </div>
+                        <div class="node" id="node-pc2">
+                            <span class="node-icon">🖥️</span>
+                            <strong>PC 2</strong>
+                            <span class="node-ip">192.168.1.6</span>
+                        </div>
+                    </div>
+                    
+                    <div class="node" id="node-switch">
+                        <span class="node-icon">🖧</span>
+                        <strong>Switch</strong>
+                        <span class="node-ip">Layer 2 (MAC)</span>
+                    </div>
+                </div>
+
+                <div class="node central-router" id="node-router">
+                    <span class="node-icon">📡</span>
+                    <strong>Router & NAT</strong>
+                    <div class="router-ips">
+                        <span>LAN: .1</span>
+                        <span>WAN: .42</span>
+                    </div>
+                </div>
+
+                <div class="zone zone-wan">
+                    <span class="zone-label">WAN (The Internet)</span>
+                    
+                    <div class="node" id="node-server">
+                        <span class="node-icon">🏢</span>
+                        <strong>Google Server</strong>
+                        <span class="node-ip">8.8.8.8</span>
+                    </div>
+                    <div class="node" style="opacity: 0.5; margin-top: 10px;" id="node-hacker">
+                        <span class="node-icon">🥷</span>
+                        <strong>Hacker PC</strong>
+                        <span class="node-ip">203.0.113.99</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <div style="width:10px; height:10px; background:#ff5f56; border-radius:50%; margin-top:2px;"></div>
+                    <span>Network Event Monitor</span>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry"><span class="log-time">[SYS]</span> <span class="log-info">Visualizer initialized. Awaiting traffic generation.</span></div>
+                </div>
+            </div>
+
+        </main>
     </div>
 
     <script>
-        const config = {
-            LAN: {
-                nodes: [
-                    { id: 'sw', x: 50, y: 50, label: 'L2 Switch', icon: '⚡' },
-                    { id: 'pc1', x: 25, y: 30, label: 'Workstation', icon: '💻' },
-                    { id: 'pc2', x: 75, y: 30, label: 'File Server', icon: '💾' },
-                    { id: 'pr', x: 25, y: 70, label: 'Network Printer', icon: '🖨️' },
-                    { id: 'iot', x: 75, y: 70, label: 'IoT Device', icon: '📱' },
-                ],
-                links: [['sw', 'pc1'], ['sw', 'pc2'], ['sw', 'pr'], ['sw', 'iot']],
-                path: ['pc1', 'sw', 'pc2', 'sw', 'pc1'],
-                speed: 0.05,
-                accent: '#22c55e'
-            },
-            WAN: {
-                nodes: [
-                    { id: 'home', x: 10, y: 50, label: 'NY Gateway', icon: '🏠' },
-                    { id: 'isp', x: 30, y: 50, label: 'ISP Node', icon: '🏢' },
-                    { id: 'cloud', x: 50, y: 30, label: 'Internet', icon: '☁️' },
-                    { id: 'dc', x: 70, y: 50, label: 'Data Center', icon: '⚙️' },
-                    { id: 'srv', x: 90, y: 50, label: 'Tokyo Server', icon: '🍱' },
-                ],
-                links: [['home', 'isp'], ['isp', 'cloud'], ['cloud', 'dc'], ['dc', 'srv']],
-                path: ['home', 'isp', 'cloud', 'dc', 'srv', 'dc', 'cloud', 'isp', 'home'],
-                speed: 0.015,
-                accent: '#8b5cf6'
-            }
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const packet = document.getElementById('packet');
+        const dropX = document.getElementById('drop-x');
+        const consoleEl = document.getElementById('console');
+        const btns = document.querySelectorAll('.btn-action');
+
+        const nodes = {
+            pc1: document.getElementById('node-pc1'),
+            pc2: document.getElementById('node-pc2'),
+            sw: document.getElementById('node-switch'),
+            rt: document.getElementById('node-router'),
+            srv: document.getElementById('node-server'),
+            hck: document.getElementById('node-hacker')
         };
 
-        let currentMode = 'LAN';
-        let isAnimating = false;
-        let packet = { active: false, index: 0, progress: 0 };
+        // --- Core Functions ---
+        function log(msg, type = '') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${msg}</span>`;
+            consoleEl.appendChild(div);
+            
+            // Allow DOM to update before scrolling down
+            requestAnimationFrame(() => {
+                consoleEl.scrollTop = consoleEl.scrollHeight;
+            });
+        }
+
+        function setButtonsState(disabled) {
+            btns.forEach(b => b.disabled = disabled);
+        }
+
+        function completeTask(taskId) {
+            document.getElementById(`task-${taskId}`).classList.add('completed');
+        }
+
+        function flashNode(nodeId, type) {
+            nodes[nodeId].classList.add(`active-${type}`);
+            setTimeout(() => nodes[nodeId].classList.remove(`active-${type}`), 400);
+        }
+
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            // CRITICAL FIX: Ensure SVG coordinate system matches CSS pixels
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            
+            svg.innerHTML = ''; // Clear
+            const draw = (el1, el2) => {
+                const p1 = getCenter(el1);
+                const p2 = getCenter(el2);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
+            };
+            draw(nodes.pc1, nodes.sw);
+            draw(nodes.pc2, nodes.sw);
+            draw(nodes.sw, nodes.rt);
+            draw(nodes.rt, nodes.srv);
+            draw(nodes.rt, nodes.hck);
+        }
+
+        // CRITICAL FIX: Robust resizing detection prevents detached lines
+        const resizeObserver = new ResizeObserver(() => {
+            drawLines();
+        });
+        resizeObserver.observe(topo);
         
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const nodeContainer = document.getElementById('node-container');
+        // Initial setup
+        setTimeout(drawLines, 100);
 
-        function init() {
-            window.addEventListener('resize', resize);
-            resize();
-            renderNodes();
-            animate();
-        }
+        function movePacket(fromEl, toEl, duration, colorClass) {
+            return new Promise(resolve => {
+                const start = getCenter(fromEl);
+                const end = getCenter(toEl);
+                
+                packet.className = `packet ${colorClass}`;
+                packet.style.transition = 'none';
+                packet.style.left = start.x + 'px';
+                packet.style.top = start.y + 'px';
+                packet.style.opacity = 1;
 
-        function resize() {
-            const rect = document.getElementById('visualizer').getBoundingClientRect();
-            canvas.width = rect.width;
-            canvas.height = rect.height;
-        }
+                // Force reflow
+                packet.offsetHeight; 
 
-        function switchMode(mode) {
-            if (isAnimating) return;
-            currentMode = mode;
-            
-            // UI Toggle
-            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-            document.querySelector(`.mode-btn.${mode.toLowerCase()}`).classList.add('active');
-            
-            // Stats & Colors
-            const theme = config[mode].accent;
-            document.getElementById('sendBtn').style.background = theme;
-            
-            if (mode === 'LAN') {
-                updateStats('Short', '10 Gbps', '< 1ms', 10, 95, 5, theme);
-                updateExplanation('What is LAN?', 'Local area network. Devices are close, delay is minimal, and you own the wires.');
-            } else {
-                updateStats('Global', '500 Mbps', '150ms', 100, 30, 80, theme);
-                updateExplanation('What is WAN?', 'Wide area network. Spans cities or continents. Uses public infrastructure like ISPs.');
-            }
+                packet.style.transition = `left ${duration}ms linear, top ${duration}ms linear`;
+                packet.style.left = end.x + 'px';
+                packet.style.top = end.y + 'px';
 
-            renderNodes();
-        }
-
-        function updateStats(dist, speed, lat, b1, b2, b3, color) {
-            document.getElementById('label-distance').innerText = dist;
-            document.getElementById('label-speed').innerText = speed;
-            document.getElementById('label-latency').innerText = lat;
-            document.getElementById('bar-distance').style.width = b1 + '%';
-            document.getElementById('bar-speed').style.width = b2 + '%';
-            document.getElementById('bar-latency').style.width = b3 + '%';
-            document.querySelectorAll('.progress-fill').forEach(b => b.style.background = color);
-        }
-
-        function updateExplanation(title, text) {
-            document.getElementById('explain-title').innerText = title;
-            document.getElementById('explain-text').innerText = text;
-            document.getElementById('explain-title').style.color = config[currentMode].accent;
-        }
-
-        function renderNodes() {
-            nodeContainer.innerHTML = '';
-            config[currentMode].nodes.forEach(n => {
-                const el = document.createElement('div');
-                el.className = 'node';
-                el.style.left = n.x + '%';
-                el.style.top = n.y + '%';
-                el.innerHTML = `<div class="node-icon">${n.icon}</div><div class="node-label">${n.label}</div>`;
-                nodeContainer.appendChild(el);
+                setTimeout(() => {
+                    resolve();
+                }, duration);
             });
         }
 
-        function sendPacket() {
-            if (isAnimating) return;
-            isAnimating = true;
-            packet = { active: true, index: 0, progress: 0 };
-            document.getElementById('sendBtn').disabled = true;
-            document.getElementById('status-text').innerText = 'Status: TRANSMITTING...';
-            document.getElementById('status-text').style.color = config[currentMode].accent;
+        function hidePacket() {
+            packet.style.opacity = 0;
         }
 
-        function animate() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const view = config[currentMode];
+        // --- Scenarios ---
 
-            // Draw Links
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 2;
-            ctx.setLineDash(currentMode === 'WAN' ? [5, 5] : []);
-            view.links.forEach(l => {
-                const n1 = view.nodes.find(n => n.id === l[0]);
-                const n2 = view.nodes.find(n => n.id === l[1]);
-                ctx.beginPath();
-                ctx.moveTo(n1.x * canvas.width / 100, n1.y * canvas.height / 100);
-                ctx.lineTo(n2.x * canvas.width / 100, n2.y * canvas.height / 100);
-                ctx.stroke();
-            });
+        async function triggerLAN() {
+            setButtonsState(true);
+            log("User at PC1 initiates ping to PC2 (192.168.1.6).", "info");
+            
+            // Send
+            flashNode('pc1', 'lan');
+            await movePacket(nodes.pc1, nodes.sw, 600, '');
+            flashNode('sw', 'lan');
+            log("Switch receives frame. Checks MAC address table. Forwards locally.", "info");
+            await movePacket(nodes.sw, nodes.pc2, 600, '');
+            flashNode('pc2', 'lan');
+            
+            // Reply
+            log("PC2 receives ping. Sending reply.", "info");
+            await movePacket(nodes.pc2, nodes.sw, 600, '');
+            flashNode('sw', 'lan');
+            await movePacket(nodes.sw, nodes.pc1, 600, '');
+            flashNode('pc1', 'lan');
+            hidePacket();
 
-            // Animate Packet
-            if (packet.active) {
-                packet.progress += view.speed;
-                if (packet.progress >= 1) {
-                    packet.progress = 0;
-                    packet.index++;
-                }
-
-                if (packet.index >= view.path.length - 1) {
-                    packet.active = false;
-                    isAnimating = false;
-                    document.getElementById('sendBtn').disabled = false;
-                    document.getElementById('status-text').innerText = 'Status: RECEIVED';
-                    const lat = currentMode === 'LAN' ? (Math.random() * 0.5).toFixed(2) : (Math.random() * 40 + 120).toFixed(0);
-                    document.getElementById('latency-text').innerText = `Latency: ${lat}ms`;
-                } else {
-                    const n1 = view.nodes.find(n => n.id === view.path[packet.index]);
-                    const n2 = view.nodes.find(n => n.id === view.path[packet.index + 1]);
-                    
-                    const x = (n1.x + (n2.x - n1.x) * packet.progress) * canvas.width / 100;
-                    const y = (n1.y + (n2.y - n1.y) * packet.progress) * canvas.height / 100;
-
-                    ctx.shadowBlur = 15;
-                    ctx.shadowColor = view.accent;
-                    ctx.fillStyle = view.accent;
-                    ctx.beginPath();
-                    ctx.arc(x, y, 6, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                }
-            }
-
-            requestAnimationFrame(animate);
+            log("Success: Ping replied. Traffic never left the LAN. Router was not involved.", "success");
+            completeTask(1);
+            setButtonsState(false);
         }
 
-        init();
+        async function triggerWAN() {
+            setButtonsState(true);
+            log("User at PC1 requests website from 8.8.8.8.", "info");
+            
+            // Send to Router
+            flashNode('pc1', 'lan');
+            await movePacket(nodes.pc1, nodes.sw, 500, '');
+            flashNode('sw', 'lan');
+            await movePacket(nodes.sw, nodes.rt, 500, '');
+            flashNode('rt', 'lan');
+
+            // NAT Translation
+            log("Router recognizes destination is external. Applying NAT...", "warn");
+            log("NAT: Changing Source IP from 192.168.1.5 to Public IP 203.0.113.42.", "purple");
+            
+            // Send across WAN
+            flashNode('rt', 'wan');
+            await movePacket(nodes.rt, nodes.srv, 800, 'wan');
+            flashNode('srv', 'wan');
+            log("Google Server receives request from 203.0.113.42. Sending web page.", "info");
+
+            // Reply across WAN
+            await movePacket(nodes.srv, nodes.rt, 800, 'wan');
+            flashNode('rt', 'wan');
+            
+            // Reverse NAT
+            log("Router receives response for 203.0.113.42. Checking NAT table...", "warn");
+            log("Reverse NAT: Forwarding data to internal IP 192.168.1.5.", "success");
+
+            // Back to PC
+            flashNode('rt', 'lan');
+            await movePacket(nodes.rt, nodes.sw, 500, '');
+            flashNode('sw', 'lan');
+            await movePacket(nodes.sw, nodes.pc1, 500, '');
+            flashNode('pc1', 'lan');
+            hidePacket();
+
+            log("Success: Web page loaded.", "success");
+            completeTask(2);
+            setButtonsState(false);
+        }
+
+        async function triggerInbound() {
+            setButtonsState(true);
+            log("Hacker (203.0.113.99) attempts to ping your PC directly at 192.168.1.5.", "danger");
+            
+            flashNode('hck', 'drop');
+            await movePacket(nodes.hck, nodes.rt, 800, 'wan');
+            
+            // Drop at router
+            hidePacket();
+            const rtCenter = getCenter(nodes.rt);
+            dropX.style.left = rtCenter.x + 'px';
+            dropX.style.top = rtCenter.y + 'px';
+            dropX.style.display = 'block';
+            flashNode('rt', 'drop');
+
+            log("BLOCKED: Private IPs (192.168.x.x) are unroutable on the Internet.", "danger");
+            log("The Router/NAT drops unsolicited inbound traffic automatically.", "warn");
+            
+            setTimeout(() => {
+                dropX.style.display = 'none';
+                completeTask(3);
+                setButtonsState(false);
+            }, 2000);
+        }
+
     </script>
 </body>
 </html>

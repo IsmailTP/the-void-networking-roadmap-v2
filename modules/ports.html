@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <meta name="description" content="Master Network Ports: Understand TCP/UDP, sockets, port ranges, and how hackers enumerate services using Nmap and Netstat.">
+    <meta name="keywords" content="Ports, TCP, UDP, Sockets, Nmap, Netstat, 443, 80, 22, Port Scanning, Cybersecurity, Networking">
+    <meta name="author" content="The Void">
+    
+    <title>The Void | Module 07 - Ports & Protocols</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- VARIABLES (Matched to 01-basics.html) --- */
+        :root {
+            --bg-body: #0f172a;       
+            --bg-card: #1e293b;       
+            --text-main: #f8fafc;     
+            --text-muted: #94a3b8;    
+            --accent: #22c55e;
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --danger: #ef4444;        
+            --purple: #8b5cf6;
+            --warning: #f59e0b;
+            --border: #334155;
+            
+            --font-head: 'Poppins', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            line-height: 1.7;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- READING PROGRESS BAR --- */
+        .reading-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: transparent;
+            z-index: 1000;
+        }
+
+        .reading-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--purple));
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- NAV BAR --- */
+        .top-nav {
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .back-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--accent); }
+
+        /* --- HEADER & METADATA --- */
+        header { margin-bottom: 50px; }
+        h1 { font-size: 2.5rem; margin-bottom: 15px; color: var(--text-main); }
+        .module-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .meta-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.05);
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .meta-badge.difficulty { color: var(--accent); border-color: rgba(34, 197, 94, 0.3); }
+
+        /* --- LAYOUT GRID --- */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 50px;
+            position: relative;
+        }
+
+        /* --- STICKY SIDEBAR --- */
+        .sidebar {
+            position: sticky;
+            top: 40px;
+            height: fit-content;
+        }
+
+        .toc {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(5px);
+        }
+        .toc h4 { margin-bottom: 15px; color: var(--text-main); font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase; }
+        .toc a { 
+            display: block; 
+            padding: 8px 0; 
+            color: var(--text-muted); 
+            font-size: 0.9rem; 
+            text-decoration: none; 
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -10px;
+            transition: all 0.2s;
+        }
+        .toc a:hover { color: var(--text-main); background: rgba(255,255,255,0.02); }
+        
+        .toc a.active {
+            color: var(--accent);
+            border-left-color: var(--accent);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        /* --- MAIN CONTENT & COMPONENTS --- */
+        main h2 { 
+            font-size: 1.8rem; 
+            margin: 0 0 10px; 
+            color: var(--text-main); 
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            scroll-margin-top: 100px;
+        }
+        
+        main section {
+            margin-bottom: 60px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        main section:last-of-type { border-bottom: none; }
+
+        h3 { font-size: 1.3rem; margin: 30px 0 10px; color: var(--text-main); }
+        p { margin-bottom: 20px; color: var(--text-muted); font-size: 1.05rem; }
+        ul, ol { margin-bottom: 20px; padding-left: 20px; }
+        li { margin-bottom: 10px; color: var(--text-muted); }
+
+        /* --- VISUALS & GRIDS --- */
+        .core-element-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .core-element {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .core-element h5 { color: var(--text-main); margin-bottom: 8px; font-size: 1rem; }
+        .core-element p { font-size: 0.85rem; margin: 0; color: var(--text-muted); }
+
+        /* --- SPECIAL BOXES (From Ref) --- */
+        .hackers-note {
+            background: rgba(139, 92, 246, 0.08);
+            border-left: 4px solid var(--purple);
+            padding: 20px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            margin: 25px 0;
+        }
+        .hackers-note h4 { color: var(--purple); margin-bottom: 5px; font-size: 1rem; }
+        .hackers-note p { color: #cbd5e1; margin: 0; font-size: 0.95rem; }
+
+        .security-check {
+            background: rgba(245, 158, 11, 0.05);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: var(--radius);
+            padding: 15px 20px;
+            margin: 25px 0;
+            display: flex;
+            gap: 15px;
+        }
+        .sc-icon { font-size: 1.5rem; }
+        .sc-content h4 { color: var(--warning); margin-bottom: 5px; font-size: 1rem; }
+        .sc-content p { margin: 0; font-size: 0.9rem; }
+
+        /* --- TERMINAL & TABLES --- */
+        .terminal {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 25px 0;
+            font-family: var(--font-code);
+            font-size: 0.9rem;
+            color: #c9d1d9;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow-x: auto;
+        }
+        .terminal-header { display: flex; gap: 6px; margin-bottom: 15px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
+        .cmd { color: var(--accent); } .comment { color: #64748b; font-style: italic; }
+
+        .table-container { overflow-x: auto; margin: 25px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+        table { width: 100%; border-collapse: collapse; background: var(--bg-card); }
+        th { text-align: left; padding: 15px; background: rgba(0,0,0,0.2); color: var(--accent); border-bottom: 1px solid var(--border); }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 0.9rem; }
+        tr:last-child td { border-bottom: none; }
+
+        /* --- QA TOGGLES (Added per user request) --- */
+        .qa-box { margin-bottom: 15px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .qa-question { padding: 15px; background: var(--bg-card); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 500; color: var(--text-main); }
+        .qa-answer { padding: 0 15px; max-height: 0; overflow: hidden; transition: all 0.3s ease-out; background: rgba(0,0,0,0.2); color: var(--text-muted); }
+        .qa-answer.open { padding: 15px; max-height: 200px; }
+
+        .recap-box {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            margin-top: 40px;
+        }
+        .recap-list li { position: relative; padding-left: 25px; margin-bottom: 10px; }
+        .recap-list li::before { content: '✔'; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
+
+        .module-footer {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .next-preview { text-align: right; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted); }
+        .btn-next {
+            background: var(--accent);
+            color: #000;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-next:hover { transform: translateY(-2px); box-shadow: 0 0 15px var(--accent-glow); }
+
+        /* --- VISUALS for Socket --- */
+        .socket-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 1px dashed var(--accent);
+            border-radius: 8px;
+            font-family: var(--font-code);
+            margin: 20px 0;
+        }
+        .socket-part { text-align: center; }
+        .socket-label { font-size: 0.7rem; color: var(--text-muted); display: block; margin-top: 5px; text-transform: uppercase; }
+
+        @media(max-width: 900px) {
+            .layout-grid { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="reading-progress">
+        <div class="reading-bar" id="reading-bar"></div>
+    </div>
+
+    <div class="container">
+        
+        <nav class="top-nav">
+            <a href="../index.html" class="back-link">
+                ← Back to Roadmap 
+            </a>
+            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">Module 07</span>
+        </nav>
+
+        <header>
+            <div class="module-meta">
+                <span class="meta-badge difficulty">Beginner → Intermediate</span>
+                <span class="meta-badge">⏱ 45 Minutes</span>
+                <span class="meta-badge">Layer 4: Transport</span>
+            </div>
+            <h1>Ports & Protocols</h1>
+            <p style="max-width: 700px;">If IP addresses are the buildings of the internet, Ports are the specific apartment numbers. Understanding ports is the single most important skill for service enumeration and vulnerability scanning.</p>
+        </header>
+
+        <div class="layout-grid">
+            
+            <aside class="sidebar">
+                <div class="toc">
+                    <h4>On this page</h4>
+                    <a href="#definition">1. What Is a Port?</a>
+                    <a href="#why">2. Why Ports Exist</a>
+                    <a href="#ranges">3. Port Ranges</a>
+                    <a href="#sockets">4. Sockets & Binding</a>
+                    <a href="#protocols">5. TCP vs UDP</a>
+                    <a href="#states">6. Port States</a>
+                    <a href="#security">7. Security Perspective</a>
+                    <a href="#firewall">8. Firewalls</a>
+                    <a href="#commands">9. Commands</a>
+                    <a href="#selftest">🧠 Knowledge Check</a>
+                    <a href="#recap">📌 Module Recap</a>
+                </div>
+            </aside>
+
+            <main>
+                <section id="definition">
+                    <h2>1. What Is a Port?</h2>
+                    
+                    <p>A port is a logical communication endpoint used by the Transport Layer (TCP/UDP) to identify a specific <strong>service</strong> running on a device.</p>
+                    
+                    <div class="socket-display">
+                        <div class="socket-part">
+                            <span style="color: var(--text-main); font-size: 1.2rem;">192.168.1.10</span>
+                            <span class="socket-label">IP Address (Building)</span>
+                        </div>
+                        <span style="color: var(--accent); font-size: 1.5rem;">:</span>
+                        <div class="socket-part">
+                            <span style="color: var(--accent); font-size: 1.2rem;">80</span>
+                            <span class="socket-label">Port (Apartment)</span>
+                        </div>
+                    </div>
+                    
+                    <p>The IP address ensures the data reaches the correct computer. The Port number ensures the data reaches the correct application (like SSH, Web Browser, or Email Client) inside that computer.</p>
+                </section>
+
+                <section id="why">
+                    <h2>2. Why Ports Exist</h2>
+                    <p>Without ports, computers would be limited to running a single network service at a time. You couldn't browse the web while listening to Spotify.</p>
+                    
+                    <h3>Multiplexing</h3>
+                    <p>Ports allow <strong>multiplexing</strong>: multiple applications transmitting data simultaneously over the same physical network connection. The OS uses the port number to sort incoming packets to the right process.</p>
+                </section>
+
+                <section id="ranges">
+                    <h2>3. Port Number Ranges</h2>
+                    <p>Port numbers range from <strong>0 to 65535</strong>. The IANA (Internet Assigned Numbers Authority) divides them into three categories.</p>
+
+                    <h3>3.1 Well-Known Ports (0–1023)</h3>
+                    <p>Reserved for core system services. Requires root/admin privileges to bind.</p>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Port</th><th>Service</th><th>Description</th></tr></thead>
+                            <tbody>
+                                <tr><td>20/21</td><td>FTP</td><td>File Transfer (Unsecure)</td></tr>
+                                <tr><td>22</td><td>SSH</td><td>Secure Shell (Remote Access)</td></tr>
+                                <tr><td>25</td><td>SMTP</td><td>Email Sending</td></tr>
+                                <tr><td>53</td><td>DNS</td><td>Domain Name Resolution</td></tr>
+                                <tr><td>80</td><td>HTTP</td><td>Web Traffic (Unencrypted)</td></tr>
+                                <tr><td>443</td><td>HTTPS</td><td>Web Traffic (Encrypted)</td></tr>
+                                <tr><td>445</td><td>SMB</td><td>Windows File Sharing</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>3.2 Registered Ports (1024–49151)</h3>
+                    <p>Used by user applications and games. (e.g., MySQL uses 3306, RDP uses 3389).</p>
+
+                    <h3>3.3 Ephemeral Ports (49152–65535)</h3>
+                    <p>Temporary ports assigned automatically by the OS for client-side connections. Ephemeral ports are chosen dynamically from a range defined by the operating system.</p>
+                    
+                    <div class="terminal">
+                        <span class="comment"># View local port range on Linux</span><br>
+                        <span class="cmd">cat /proc/sys/net/ipv4/ip_local_port_range</span>
+                    </div>
+
+                    <div class="hackers-note">
+                        <h4>⚠️ Crucial Distinction: Port ≠ Service</h4>
+                        <p>A port number does not guarantee which service is running. An attacker can run a web server on port 9999 or SSH on port 80. Always verify using service detection:</p>
+                        <div class="terminal" style="margin: 10px 0 0 0; padding: 10px;">
+                            <span class="cmd">nmap -sV 192.168.1.10</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sockets">
+                    <h2>4. How Services Bind (Sockets)</h2>
+                    <p>A <strong>Socket</strong> is the unique combination of: <code style="color:var(--accent)">IP Address + Port + Protocol</code>.</p>
+                    
+                    <div class="core-element-grid">
+                        <div class="core-element">
+                            <h5>LISTEN State</h5>
+                            <p>The service is awake and waiting for new connections. <br><em>Example: Web Server on Port 80.</em></p>
+                        </div>
+                        <div class="core-element">
+                            <h5>ESTABLISHED State</h5>
+                            <p>An active data connection exists between two sockets.<br><em>Example: You downloading a file.</em></p>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top: 30px;">The Full Connection (4-Tuple)</h3>
+                    <p>A TCP connection is uniquely identified by four values:</p>
+                    <ul>
+                        <li>Source IP</li>
+                        <li>Source Port</li>
+                        <li>Destination IP</li>
+                        <li>Destination Port</li>
+                    </ul>
+                    <p>This "4-Tuple" is why multiple users can connect to the same web server (Port 443) simultaneously without their data getting mixed up.</p>
+                </section>
+
+                <section id="protocols">
+                    <h2>5. TCP vs UDP Ports</h2>
+                    <p>Ports behave differently depending on the protocol used.</p>
+                    
+                    <div class="core-element-grid">
+                        <div class="core-element" style="border-left: 3px solid var(--accent);">
+                            <h5 style="color: var(--accent);">TCP Ports</h5>
+                            <p><strong>Connection-Oriented.</strong> Uses a handshake (SYN, SYN-ACK, ACK). Reliable, but slower. Used for HTTP, SSH, FTP, SMTP.</p>
+                        </div>
+                        <div class="core-element" style="border-left: 3px solid var(--purple);">
+                            <h5 style="color: var(--purple);">UDP Ports</h5>
+                            <p><strong>Connectionless.</strong> "Fire and forget." Unreliable but fast.</p>
+                            <p><strong>Examples:</strong> DNS (53), DHCP (67/68), NTP (123), SNMP (161).</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="states">
+                    <h2>6. Port States (The Scanner's View)</h2>
+                    <p>When you scan a target with Nmap, ports will return one of three primary states:</p>
+                    
+                    <div class="terminal">
+                        <div class="terminal-header">
+                            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                        </div>
+                        <span class="cmd">root@kali:~#</span> nmap -p 22,80,999 192.168.1.10<br>
+                        PORT    STATE    SERVICE<br>
+                        22/tcp  <span style="color: var(--accent);">open</span>     ssh<br>
+                        80/tcp  <span style="color: var(--accent);">open</span>     http<br>
+                        999/tcp <span style="color: var(--danger);">closed</span>   garcon
+                    </div>
+                    
+                    <ul>
+                        <li><strong>Open:</strong> Application is listening. Target acquired.</li>
+                        <li><strong>Closed:</strong> No application listening. Host replied with "Reset".</li>
+                        <li><strong>Filtered:</strong> Firewall blocked the probe. Often means the firewall is silently dropping packets (no reply), which is common in perimeter defense.</li>
+                    </ul>
+                </section>
+
+                <section id="security">
+                    <h2>7. Security Perspective</h2>
+                    
+                    <div class="security-check">
+                        <div class="sc-icon">🛡️</div>
+                        <div class="sc-content">
+                            <h4>The Attack Surface</h4>
+                            <p>Every open port is a potential door for hackers. Security hardening implies the "Principle of Least Privilege": Close everything that is not strictly needed.</p>
+                        </div>
+                    </div>
+
+                    <h3>High-Risk Ports</h3>
+                    <ul>
+                        <li><strong>Port 23 (Telnet):</strong> Sends passwords in cleartext.</li>
+                        <li><strong>Port 21 (FTP):</strong> Vulnerable to anonymous login.</li>
+                        <li><strong>Port 445 (SMB):</strong> Famous for EternalBlue/WannaCry exploits.</li>
+                        <li><strong>Port 3389 (RDP):</strong> Target for brute-force attacks.</li>
+                    </ul>
+                </section>
+
+                <section id="firewall">
+                    <h2>8. Firewalls & Ports</h2>
+                    <p>Firewalls control traffic based on port rules. A secure firewall uses the <strong>Default Deny</strong> policy.</p>
+                    <div class="terminal">
+                        <span class="comment"># Firewall Logic Example</span><br>
+                        <span class="cmd">ALLOW</span> TCP Port 80 (Web)<br>
+                        <span class="cmd">ALLOW</span> TCP Port 22 (SSH) from 10.0.0.5 (Admin)<br>
+                        <span class="cmd">DENY</span> ALL (Block everything else)
+                    </div>
+                </section>
+
+                <section id="commands">
+                    <h2>9. Practical Commands</h2>
+                    <p>Use these commands to inspect ports on your own machine.</p>
+
+                    <div class="terminal">
+                        <div class="terminal-header">
+                            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                        </div>
+                        <span class="comment"># Linux: Show listening ports</span><br>
+                        <span class="cmd">root@kali:~#</span> ss -tulnp<br><br>
+                        
+                        <span class="comment"># Windows: Show active connections</span><br>
+                        <span class="cmd">C:\></span> netstat -ano<br><br>
+
+                        <span class="comment"># Scan local machine</span><br>
+                        <span class="cmd">root@kali:~#</span> nmap localhost
+                    </div>
+                </section>
+
+                <section id="selftest">
+                    <h2>🧠 Knowledge Check</h2>
+                    <p>Test your understanding of ports and protocols.</p>
+
+                    <div class="qa-box">
+                        <div class="qa-question" onclick="this.nextElementSibling.classList.toggle('open')">
+                            1. Why can two services run on the same IP?
+                            <span>▼</span>
+                        </div>
+                        <div class="qa-answer">Because of <strong>Multiplexing</strong>. The unique port number allows the OS to direct traffic to the specific application responsible for it.</div>
+                    </div>
+
+                    <div class="qa-box">
+                        <div class="qa-question" onclick="this.nextElementSibling.classList.toggle('open')">
+                            2. What is an ephemeral port?
+                            <span>▼</span>
+                        </div>
+                        <div class="qa-answer">A temporary, high-numbered port (49152+) assigned by the OS for outbound connections (like your browser visiting a website).</div>
+                    </div>
+
+                    <div class="qa-box">
+                        <div class="qa-question" onclick="this.nextElementSibling.classList.toggle('open')">
+                            3. Why is Port 23 (Telnet) dangerous?
+                            <span>▼</span>
+                        </div>
+                        <div class="qa-answer">It transmits all data, including login credentials, in <strong>plaintext</strong>, making it easy for attackers to sniff passwords.</div>
+                    </div>
+
+                    <div class="qa-box">
+                        <div class="qa-question" onclick="this.nextElementSibling.classList.toggle('open')">
+                            4. What does "Filtered" mean in Nmap?
+                            <span>▼</span>
+                        </div>
+                        <div class="qa-answer">It means a <strong>Firewall</strong> is dropping the packets. The scanner cannot determine if the port is open or closed because it gets no response.</div>
+                    </div>
+                </section>
+
+                <section id="recap" style="border-bottom: none;">
+                    <div class="recap-box">
+                        <h3>📌 Module Recap</h3>
+                        <ul class="recap-list">
+                            <li><strong>Ports</strong> act as logical doors for specific services on an IP address.</li>
+                            <li><strong>Socket</strong> = IP Address + Port Number + Protocol.</li>
+                            <li><strong>Well-Known Ports (0-1023)</strong> are reserved for core services like SSH (22) and HTTP (80).</li>
+                            <li><strong>TCP</strong> is reliable and connection-oriented; <strong>UDP</strong> is fast and connectionless.</li>
+                            <li><strong>Open Ports</strong> increase attack surface; firewalls should block everything by default.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <div class="module-footer">
+                    <a href="/index.html" class="back-link">← Back to Roadmap</a>
+                    <div>
+                        <div class="next-preview">Next: Routing Fundamentals</div>
+                        <a href="07-routing.html" class="btn-next">Module 08 →</a>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // 1. Reading Progress Bar
+        window.addEventListener("scroll", () => {
+            const scrollTop = document.documentElement.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const progress = (scrollTop / scrollHeight) * 100;
+            document.getElementById("reading-bar").style.width = progress + "%";
+        });
+
+        // 2. Active TOC Highlighter
+        const sections = document.querySelectorAll("main section");
+        const tocLinks = document.querySelectorAll(".toc a");
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    tocLinks.forEach(link => {
+                        link.classList.remove("active");
+                        if (link.getAttribute("href") === "#" + id) {
+                            link.classList.add("active");
+                        }
+                    });
+                }
+            });
+        }, { threshold: 0.3 }); 
+
+        sections.forEach(section => observer.observe(section));
+
+        // 3. Auto-Mark as Completed
+        window.onload = function() {
+            const MODULE_ID = 7; 
+            let savedProgress = JSON.parse(localStorage.getItem('voidNetProgress')) || [];
+            if(!savedProgress.includes(MODULE_ID)) {
+                savedProgress.push(MODULE_ID);
+                localStorage.setItem('voidNetProgress', JSON.stringify(savedProgress));
+            }
+        };
+    </script>
+</body>
+</html>

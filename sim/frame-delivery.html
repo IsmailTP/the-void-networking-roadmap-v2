@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | Frame Delivery Visualizer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* Unicast */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --purple: #8b5cf6; /* Multicast */
+            --danger: #ef4444; 
+            --info: #0ea5e9;
+            --warning: #f59e0b; /* Broadcast */
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--info); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--info); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--info); background: rgba(14, 165, 233, 0.1); color: var(--info); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--info); border-color: var(--info); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+            color: var(--text-main); padding: 12px; margin-bottom: 8px; border-radius: 4px;
+            cursor: pointer; text-align: left; font-family: var(--font-code); font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-action:hover { border-color: var(--accent); color: var(--text-main); background: rgba(255,255,255,0.05); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--border); color: var(--text-muted); background: var(--bg-panel); }
+
+        .btn-action.green:hover { border-color: var(--accent); color: var(--accent); background: rgba(34, 197, 94, 0.05); }
+        .btn-action.orange:hover { border-color: var(--warning); color: var(--warning); background: rgba(245, 158, 11, 0.05); }
+        .btn-action.purple:hover { border-color: var(--purple); color: var(--purple); background: rgba(139, 92, 246, 0.05); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.1);
+        }
+
+        /* Top Bar Legend */
+        .legend-bar {
+            position: absolute; top: 15px; right: 15px; background: var(--bg-panel); border: 1px solid var(--border);
+            padding: 8px 15px; border-radius: 6px; font-size: 0.8rem; display: flex; gap: 15px; z-index: 20; color: var(--text-muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 3; fill: none; transition: all 0.3s; }
+
+        /* Base Node Style */
+        .node {
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 12px; text-align: center; width: 130px; z-index: 2;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-code); font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+        .node-icon { font-size: 2.2rem; margin-bottom: 5px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; margin-bottom: 8px; display: block; color: var(--text-main); }
+        
+        .node-stat { display: flex; flex-direction: column; text-align: left; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 4px; margin-bottom: 4px; font-size: 0.65rem; border-left: 2px solid; }
+        .ns-mac { border-color: var(--text-muted); }
+        .ns-label { color: var(--text-muted); font-size: 0.55rem; text-transform: uppercase; }
+
+        /* Group Badge */
+        .mcast-badge {
+            position: absolute; top: -10px; right: -10px; background: var(--purple); color: #fff;
+            font-size: 0.6rem; font-weight: bold; padding: 3px 6px; border-radius: 12px;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5); border: 1px solid #fff; z-index: 3;
+        }
+
+        /* Topology Positioning (FIXED: Left side absolute, Right side Flexbox) */
+        #node-pc1 { position: absolute; left: 5%; top: 50%; transform: translateY(-50%); border-color: var(--info); }
+        #node-sw { position: absolute; left: 35%; top: 50%; transform: translate(-50%, -50%); border-width: 3px; border-color: var(--border); width: 100px; }
+        
+        .right-nodes {
+            position: absolute; right: 5%; top: 20px; bottom: 20px;
+            display: flex; flex-direction: column; justify-content: space-evenly;
+            align-items: center; z-index: 2; width: 150px;
+        }
+
+        .right-nodes .node {
+            position: relative; /* Removes absolute positioning so they stack properly */
+            width: 120px;
+            padding: 8px;
+        }
+
+        .right-nodes .node-icon { font-size: 1.8rem; margin-bottom: 2px; }
+        .right-nodes .node-name { margin-bottom: 4px; font-size: 0.75rem; }
+        .right-nodes .node-stat { padding: 4px; font-size: 0.6rem; }
+
+        /* Active State Animations (Carefully scoping transforms) */
+        #node-pc1.active-uni { box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); border-color: var(--accent); transform: translateY(-50%) scale(1.05); }
+        #node-sw.active-uni { box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); border-color: var(--accent); transform: translate(-50%, -50%) scale(1.05); }
+        
+        #node-pc1.active-brd { box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); border-color: var(--warning); transform: translateY(-50%) scale(1.05); }
+        #node-sw.active-brd { box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); border-color: var(--warning); transform: translate(-50%, -50%) scale(1.05); }
+
+        #node-pc1.active-mul { box-shadow: 0 0 20px rgba(139, 92, 246, 0.4); border-color: var(--purple); transform: translateY(-50%) scale(1.05); }
+        #node-sw.active-mul { box-shadow: 0 0 20px rgba(139, 92, 246, 0.4); border-color: var(--purple); transform: translate(-50%, -50%) scale(1.05); }
+
+        /* Right side nodes active scaling (No translate required because of flexbox) */
+        .right-nodes .node.active-uni { transform: scale(1.05); box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); border-color: var(--accent); }
+        .right-nodes .node.active-brd { transform: scale(1.05); box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); border-color: var(--warning); }
+        .right-nodes .node.active-mul { transform: scale(1.05); box-shadow: 0 0 20px rgba(139, 92, 246, 0.4); border-color: var(--purple); }
+
+        /* Animated Packet */
+        .packet {
+            position: absolute; padding: 4px 8px; z-index: 10;
+            border-radius: 4px; color: #000;
+            transform: translate(-50%, -50%); opacity: 0; font-size: 0.7rem; font-weight: bold; font-family: var(--font-code);
+            white-space: nowrap; pointer-events: none;
+        }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
+        }
+        .console-header {
+            padding: 8px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px; align-items: center;
+        }
+        .console-output {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.85rem; line-height: 1.6;
+            min-height: 0;
+        }
+        .log-entry { margin-bottom: 6px; display: flex; gap: 10px; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px; }
+        .log-time { color: var(--text-muted); white-space: nowrap; }
+        .log-msg { flex: 1; }
+        
+        .c-uni { color: var(--accent); }
+        .c-brd { color: var(--warning); }
+        .c-mul { color: var(--purple); }
+        .c-sys { color: var(--text-muted); font-style: italic; }
+        .c-mac { color: #fff; font-weight: bold; background: rgba(255,255,255,0.1); padding: 0 4px; border-radius: 3px;}
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            Frame Delivery Visualizer
+        </div>
+        <a href="01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-title">Delivery Types</div>
+            <p class="mission-desc">Observe the difference between Unicast (1-to-1), Broadcast (1-to-All), and Multicast (1-to-Many) addressing on a local network.</p>
+
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Send Unicast Frame
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Send Broadcast Frame
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Send Multicast Frame
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <button class="btn-action green" id="btn-uni" onclick="sendUnicast()">
+                    1. Unicast to PC 2
+                </button>
+                <button class="btn-action orange" id="btn-brd" onclick="sendBroadcast()">
+                    2. Broadcast to ALL
+                </button>
+                <button class="btn-action purple" id="btn-mul" onclick="sendMulticast()">
+                    3. Multicast to Group (Stream)
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                
+                <div class="legend-bar">
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--accent);"></div> Unicast</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--warning);"></div> Broadcast</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--purple);"></div> Multicast</div>
+                </div>
+
+                <svg id="svg-lines"></svg>
+
+                <div class="node" id="node-pc1">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">PC 1 (Sender)</span>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span><span>AA:AA:AA:AA</span>
+                    </div>
+                </div>
+
+                <div class="node" id="node-sw">
+                    <span class="node-icon">🖧</span>
+                    <span class="node-name">Switch</span>
+                </div>
+
+                <div class="right-nodes">
+                    <div class="node" id="node-pc2">
+                        <span class="node-icon">🖥️</span>
+                        <span class="node-name">PC 2</span>
+                        <div class="node-stat ns-mac">
+                            <span class="ns-label">MAC Address</span><span>BB:BB:BB:BB</span>
+                        </div>
+                    </div>
+
+                    <div class="node" id="node-pc3">
+                        <div class="mcast-badge">Group A</div>
+                        <span class="node-icon">🖥️</span>
+                        <span class="node-name">PC 3</span>
+                        <div class="node-stat ns-mac">
+                            <span class="ns-label">MAC Address</span><span>CC:CC:CC:CC</span>
+                        </div>
+                    </div>
+
+                    <div class="node" id="node-pc4">
+                        <span class="node-icon">🖥️</span>
+                        <span class="node-name">PC 4</span>
+                        <div class="node-stat ns-mac">
+                            <span class="ns-label">MAC Address</span><span>DD:DD:DD:DD</span>
+                        </div>
+                    </div>
+
+                    <div class="node" id="node-pc5">
+                        <div class="mcast-badge">Group A</div>
+                        <span class="node-icon">🖥️</span>
+                        <span class="node-name">PC 5</span>
+                        <div class="node-stat ns-mac">
+                            <span class="ns-label">MAC Address</span><span>EE:EE:EE:EE</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <div style="width:10px; height:10px; background:var(--info); border-radius:50%;"></div>
+                    <span>Frame Delivery Log</span>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span class="log-msg c-sys">Switch powered on. Assuming MAC table is already fully populated.</span>
+                    </div>
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span class="log-msg c-sys">Note: PC 3 and PC 5 are subscribed to Multicast Group A (e.g. streaming a video).</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const consoleEl = document.getElementById('console');
+        const btns = document.querySelectorAll('.btn-action');
+
+        const nodes = {
+            pc1: document.getElementById('node-pc1'),
+            sw:  document.getElementById('node-sw'),
+            pc2: document.getElementById('node-pc2'),
+            pc3: document.getElementById('node-pc3'),
+            pc4: document.getElementById('node-pc4'),
+            pc5: document.getElementById('node-pc5')
+        };
+
+        let isAnimating = false;
+
+        // --- Core Functions ---
+        function log(msg, sourceClass = 'c-sys') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-msg ${sourceClass}">${msg}</span>`;
+            consoleEl.appendChild(div);
+            requestAnimationFrame(() => { consoleEl.scrollTop = consoleEl.scrollHeight; });
+        }
+
+        function setButtonsState(disabled) {
+            btns.forEach(b => b.disabled = disabled);
+        }
+
+        function completeTask(taskId) {
+            document.getElementById(`task-${taskId}`).classList.add('completed');
+        }
+
+        function toggleActive(nodeId, state, type) {
+            if(state) nodes[nodeId].classList.add(`active-${type}`);
+            else nodes[nodeId].classList.remove(`active-${type}`);
+        }
+
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
+            
+            const draw = (el1, el2) => {
+                const p1 = getCenter(el1);
+                const p2 = getCenter(el2);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
+            };
+            
+            draw(nodes.pc1, nodes.sw);
+            draw(nodes.sw, nodes.pc2);
+            draw(nodes.sw, nodes.pc3);
+            draw(nodes.sw, nodes.pc4);
+            draw(nodes.sw, nodes.pc5);
+        }
+
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        function createAndMovePacket(fromNodeId, toNodeId, duration, text, type) {
+            return new Promise(resolve => {
+                const start = getCenter(nodes[fromNodeId]);
+                const end = getCenter(nodes[toNodeId]);
+                
+                const pkt = document.createElement('div');
+                pkt.className = 'packet';
+                pkt.innerText = text;
+                
+                // Color formatting
+                let bgColor = 'var(--accent)';
+                if (type === 'brd') bgColor = 'var(--warning)';
+                if (type === 'mul') bgColor = 'var(--purple)';
+
+                pkt.style.background = bgColor;
+                pkt.style.boxShadow = `0 0 15px ${bgColor}`;
+                
+                pkt.style.left = start.x + 'px';
+                pkt.style.top = start.y + 'px';
+                topo.appendChild(pkt);
+                
+                pkt.offsetHeight; // reflow
+                pkt.style.opacity = 1;
+
+                pkt.style.transition = `left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;
+                pkt.style.left = end.x + 'px';
+                pkt.style.top = end.y + 'px';
+
+                setTimeout(() => {
+                    pkt.style.opacity = 0;
+                    setTimeout(() => pkt.remove(), 300); // cleanup
+                    resolve();
+                }, duration);
+            });
+        }
+
+        // --- Scenarios ---
+
+        async function sendUnicast() {
+            if (isAnimating) return;
+            isAnimating = true;
+            setButtonsState(true);
+
+            log(`------------------------------------------------`, 'c-sys');
+            log(`[UNICAST] PC 1 generates a frame destined exactly for <span class="c-mac">BB:BB:BB:BB</span> (PC 2).`, 'c-uni');
+
+            // Send to Switch
+            toggleActive('pc1', true, 'uni');
+            await createAndMovePacket('pc1', 'sw', 1000, 'Dst: BB:BB:BB:BB', 'uni');
+            toggleActive('pc1', false, 'uni');
+            toggleActive('sw', true, 'uni');
+
+            // Switch Processing
+            log(`[SWITCH] Reads Destination MAC. Looks up in CAM table. Match found on Port 2.`, 'c-sys');
+            await new Promise(r => setTimeout(r, 600));
+
+            // Forward to specific port
+            log(`[SWITCH] Forwards frame ONLY to PC 2. 1-to-1 delivery.`, 'c-uni');
+            await createAndMovePacket('sw', 'pc2', 1000, 'Data', 'uni');
+            
+            toggleActive('sw', false, 'uni');
+            toggleActive('pc2', true, 'uni');
+            
+            log(`[PC 2] Frame received successfully.`, 'c-uni');
+            
+            setTimeout(() => {
+                toggleActive('pc2', false, 'uni');
+                completeTask(1);
+                isAnimating = false;
+                setButtonsState(false);
+            }, 1000);
+        }
+
+        async function sendBroadcast() {
+            if (isAnimating) return;
+            isAnimating = true;
+            setButtonsState(true);
+
+            log(`------------------------------------------------`, 'c-sys');
+            log(`[BROADCAST] PC 1 generates an ARP Request destined for <span class="c-mac">FF:FF:FF:FF:FF:FF</span>.`, 'c-brd');
+
+            // Send to Switch
+            toggleActive('pc1', true, 'brd');
+            await createAndMovePacket('pc1', 'sw', 1000, 'Dst: FF:FF:FF:FF:FF:FF', 'brd');
+            toggleActive('pc1', false, 'brd');
+            toggleActive('sw', true, 'brd');
+
+            // Switch Processing
+            log(`[SWITCH] Reads Broadcast MAC.`, 'c-sys');
+            await new Promise(r => setTimeout(r, 600));
+
+            // Forward to ALL ports
+            log(`[SWITCH] Floods frame to ALL active ports (except sender). 1-to-All delivery.`, 'c-brd');
+            
+            await Promise.all([
+                createAndMovePacket('sw', 'pc2', 1000, 'ARP', 'brd'),
+                createAndMovePacket('sw', 'pc3', 1000, 'ARP', 'brd'),
+                createAndMovePacket('sw', 'pc4', 1000, 'ARP', 'brd'),
+                createAndMovePacket('sw', 'pc5', 1000, 'ARP', 'brd')
+            ]);
+            
+            toggleActive('sw', false, 'brd');
+            ['pc2', 'pc3', 'pc4', 'pc5'].forEach(id => toggleActive(id, true, 'brd'));
+            
+            log(`[ALL PCs] Every computer must spend CPU cycles processing this frame.`, 'c-brd');
+            
+            setTimeout(() => {
+                ['pc2', 'pc3', 'pc4', 'pc5'].forEach(id => toggleActive(id, false, 'brd'));
+                completeTask(2);
+                isAnimating = false;
+                setButtonsState(false);
+            }, 1000);
+        }
+
+        async function sendMulticast() {
+            if (isAnimating) return;
+            isAnimating = true;
+            setButtonsState(true);
+
+            log(`------------------------------------------------`, 'c-sys');
+            log(`[MULTICAST] PC 1 sends video stream to Multicast MAC <span class="c-mac">01:00:5E:xx:xx:xx</span>.`, 'c-mul');
+
+            // Send to Switch
+            toggleActive('pc1', true, 'mul');
+            await createAndMovePacket('pc1', 'sw', 1000, 'Dst: 01:00:5E...', 'mul');
+            toggleActive('pc1', false, 'mul');
+            toggleActive('sw', true, 'mul');
+
+            // Switch Processing (IGMP Snooping logic)
+            log(`[SWITCH] Uses IGMP Snooping to see who is subscribed to this Multicast group.`, 'c-sys');
+            await new Promise(r => setTimeout(r, 600));
+
+            // Forward to specific group ports
+            log(`[SWITCH] Forwards frame ONLY to subscribed hosts (PC 3, PC 5). 1-to-Many delivery.`, 'c-mul');
+            
+            await Promise.all([
+                createAndMovePacket('sw', 'pc3', 1000, 'Stream', 'mul'),
+                createAndMovePacket('sw', 'pc5', 1000, 'Stream', 'mul')
+            ]);
+            
+            toggleActive('sw', false, 'mul');
+            toggleActive('pc3', true, 'mul');
+            toggleActive('pc5', true, 'mul');
+            
+            log(`[PC 3, PC 5] Receives the stream. Unsubscribed PCs are not bothered.`, 'c-mul');
+            
+            setTimeout(() => {
+                toggleActive('pc3', false, 'mul');
+                toggleActive('pc5', false, 'mul');
+                completeTask(3);
+                isAnimating = false;
+                setButtonsState(false);
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>

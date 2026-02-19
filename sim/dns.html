@@ -3,449 +3,808 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DNS Lookup Visualizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>The Void | DNS Resolution Simulator</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        
-        .server-box {
-            transition: all 0.3s ease;
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* Green for Success/Client */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --info: #0ea5e9;   /* Blue for Resolver */
+            --purple: #8b5cf6; /* Purple for Root */
+            --warning: #f59e0b; /* Orange for TLD */
+            --danger: #ef4444; /* Red for Auth/Errors */
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
         }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         
-        .server-active {
-            border-color: #60A5FA; /* Blue-400 */
-            background-color: #1E293B; /* Slate-800 */
-            transform: scale(1.05);
-            box-shadow: 0 0 25px rgba(96, 165, 250, 0.2);
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
             z-index: 10;
         }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--info); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
+        }
 
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--info); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; margin-bottom: 5px; }
+        
+        .theory-box {
+            background: rgba(0,0,0,0.2);
+            border-left: 3px solid var(--purple);
+            padding: 10px;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            color: var(--text-muted);
+        }
+
+        .generator-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+
+        .input-group { margin-bottom: 12px; }
+        .input-label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; font-weight: bold;}
+        .domain-input {
+            width: 100%; background: var(--bg-dark); border: 1px solid var(--border);
+            color: var(--text-main); padding: 8px; border-radius: 4px; font-family: var(--font-code);
+            font-size: 0.85rem; outline: none;
+        }
+        .domain-input:focus { border-color: var(--info); }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--info); border: 1px solid var(--info);
+            color: #000; padding: 10px; border-radius: 4px; font-weight: bold;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.9rem; transition: 0.2s;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); transform: translateY(-1px); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-panel); color: var(--text-muted); border-color: var(--border); box-shadow: none; transform: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px; border-radius: 4px; margin-top: 10px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.8rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        .toggle-group {
+            display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text-main);
+            margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);
+        }
+        input[type="checkbox"] { accent-color: var(--info); width: 16px; height: 16px; cursor: pointer; }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.1);
+        }
+
+        /* Top Bar Legend */
+        .legend-bar {
+            position: absolute; top: 15px; left: 15px; background: var(--bg-panel); border: 1px solid var(--border);
+            padding: 8px 15px; border-radius: 6px; font-size: 0.8rem; display: flex; gap: 15px; z-index: 20; color: var(--text-muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-tag { color: #fff; padding: 1px 6px; border-radius: 3px; font-weight: bold; font-family: var(--font-code); font-size: 0.7rem; }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 2; stroke-dasharray: 4; fill: none; transition: all 0.3s; }
+        .line.active { stroke: var(--info); stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 5px var(--info)); }
+
+        /* Nodes */
+        .node {
+            position: absolute;
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 12px; text-align: center; width: 120px; z-index: 2;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-code); font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+        .node-icon { font-size: 2rem; margin-bottom: 5px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; margin-bottom: 2px; display: block; color: var(--text-main); }
+        .node-desc { font-size: 0.6rem; color: var(--text-muted); display: block; line-height: 1.2;}
+
+        /* Node Specifics */
+        #node-client { left: 5%; top: 50%; transform: translateY(-50%); border-color: var(--accent); }
+        #node-oscache { left: 25%; top: 50%; transform: translateY(-50%); border-color: var(--accent); }
+        #node-resolver { left: 45%; top: 50%; transform: translateY(-50%); border-color: var(--info); }
+        #node-root { left: 80%; top: 15%; border-color: var(--purple); }
+        #node-tld { left: 80%; top: 50%; transform: translateY(-50%); border-color: var(--warning); }
+        #node-auth { left: 80%; top: 85%; transform: translateY(-100%); border-color: var(--danger); }
+
+        .node.active-req { transform: translateY(-50%) scale(1.05) !important; box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        #node-root.active-req { transform: scale(1.05) !important; }
+        #node-auth.active-req { transform: translateY(-100%) scale(1.05) !important; }
+
+        /* Cache Indicator */
+        .cache-badge {
+            position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000;
+            font-size: 0.6rem; font-weight: bold; padding: 2px 6px; border-radius: 12px;
+            display: none; box-shadow: 0 0 10px var(--accent-glow); white-space: nowrap;
+        }
+
+        /* Animated Packet */
         .packet {
-            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        
-        /* Tooltip styling */
-        .tooltip-text {
-            visibility: hidden;
-            opacity: 0;
-            transition: opacity 0.2s;
-            bottom: 110%;
-            left: 50%;
-            transform: translateX(-50%);
-        }
-        .server-box:hover .tooltip-text {
-            visibility: visible;
-            opacity: 1;
+            position: absolute; width: 22px; height: 22px; background: var(--info); z-index: 10;
+            border-radius: 50%; box-shadow: 0 0 15px var(--info);
+            transform: translate(-50%, -50%); opacity: 0; transition: all linear;
+            display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: bold; font-family: var(--font-code);
         }
 
-        /* Custom scrollbar for logs */
-        .log-container::-webkit-scrollbar {
-            width: 8px;
+        /* Step Button Overlay */
+        .step-overlay {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 20; display: none;
         }
-        .log-container::-webkit-scrollbar-track {
-            background: #0f172a; 
-            border-radius: 4px;
+        .btn-step {
+            background: var(--warning); color: #000; border: none; padding: 10px 20px;
+            border-radius: 50px; font-weight: bold; cursor: pointer; box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            animation: pulse-warn 1.5s infinite;
         }
-        .log-container::-webkit-scrollbar-thumb {
-            background: #334155; 
-            border-radius: 4px;
+        @keyframes pulse-warn { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
         }
+        .console-header {
+            padding: 8px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px; align-items: center;
+        }
+        .console-output {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.85rem; line-height: 1.6;
+            min-height: 0;
+        }
+        .log-entry { margin-bottom: 6px; display: flex; gap: 10px; }
+        .log-time { color: var(--text-muted); white-space: nowrap; }
+        .log-msg { flex: 1; }
         
-        /* Pulse animation for the active step description */
-        @keyframes highlight-pulse {
-            0% { background-color: rgba(59, 130, 246, 0.1); }
-            50% { background-color: rgba(59, 130, 246, 0.2); }
-            100% { background-color: rgba(59, 130, 246, 0.1); }
-        }
-        .narrative-active {
-            animation: highlight-pulse 2s infinite;
-            border-color: #60A5FA;
+        .c-client { color: var(--accent); }
+        .c-os { color: #a3e635; }
+        .c-res { color: var(--info); }
+        .c-root { color: var(--purple); }
+        .c-tld { color: var(--warning); }
+        .c-auth { color: var(--danger); }
+        .c-sys { color: var(--text-muted); font-style: italic; }
+        .c-err { color: var(--danger); font-weight: bold; }
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-200 min-h-screen p-4 md:p-8 flex flex-col items-center">
+<body>
 
-    <div class="max-w-6xl w-full">
-        <!-- Header -->
-        <header class="mb-8 text-center">
-            <h1 class="text-3xl font-bold text-white mb-2 tracking-tight">DNS Learning Simulator</h1>
-            <p class="text-slate-400 max-w-xl mx-auto">Type a domain to watch how the internet translates a name into an IP address.</p>
-        </header>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+            Advanced DNS Simulator
+        </div>
+        <a href="../modules/01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
 
-        <!-- Input Section -->
-        <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 p-6 mb-6 max-w-2xl mx-auto">
-            <div class="flex flex-col sm:flex-row gap-4">
-                <input type="text" id="domainInput" placeholder="example.com" value="google.com" 
-                    class="flex-1 px-4 py-3 bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all font-mono">
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-title">Core Concepts</div>
+            <div class="theory-box">
+                <strong>Recursive Query:</strong><br>Client asks OS/Resolver, expecting the final answer.<br><br>
+                <strong>Iterative Query:</strong><br>Resolver asks Root, TLD, and Auth independently to build the answer.
+            </div>
+
+            <div class="generator-box">
+                <div class="input-group">
+                    <label class="input-label">Target Domain</label>
+                    <input type="text" id="domain-input" class="domain-input" value="www.thevoid.io" placeholder="example.com" spellcheck="false">
+                </div>
+
+                <div class="input-group">
+                    <label class="input-label">Record Type</label>
+                    <select id="type-select" class="domain-input">
+                        <option value="A">A (IPv4)</option>
+                        <option value="AAAA">AAAA (IPv6)</option>
+                        <option value="CNAME">CNAME (Alias)</option>
+                        <option value="MX">MX (Mail Server)</option>
+                        <option value="TXT">TXT (Text/SPF)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label class="input-label">Scenario / Attack</label>
+                    <select id="scenario-select" class="domain-input">
+                        <option value="normal">Normal Resolution</option>
+                        <option value="nxdomain">NXDOMAIN (Not Found)</option>
+                        <option value="timeout">Timeout (Server Down)</option>
+                    </select>
+                </div>
+
+                <button class="btn-action" id="btn-resolve" onclick="startResolution()">
+                    🔍 Resolve DNS
+                </button>
                 
-                <button onclick="startLookup()" id="resolveBtn"
-                    class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-500 active:bg-blue-700 transition-colors shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 whitespace-nowrap">
-                    <span>Start Simulation</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg>
-                </button>
+                <div class="toggle-group">
+                    <input type="checkbox" id="step-mode">
+                    <label for="step-mode" style="cursor: pointer;">Enable Step-by-Step Mode</label>
+                </div>
 
-                <button onclick="togglePause()" id="pauseBtn" disabled
-                    class="px-6 py-3 bg-slate-700 text-slate-200 font-semibold rounded-lg hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg flex items-center justify-center gap-2 min-w-[120px]">
-                    <span id="pauseBtnText">Pause</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                <button class="btn-reset" onclick="clearCache()">
+                    Clear DNS Caches
                 </button>
             </div>
-        </div>
+        </aside>
 
-        <!-- Narrative Box (Explains what is happening) -->
-        <div id="narrative-box" class="bg-slate-900/50 border border-slate-800 rounded-xl p-6 mb-8 min-h-[100px] flex items-center justify-center text-center transition-all duration-300">
-            <p id="narrative-text" class="text-lg text-slate-300">
-                Ready to start. Enter a domain above and click <strong>Start Simulation</strong>.
-            </p>
-        </div>
-
-        <!-- Visualization Grid -->
-        <div class="relative grid grid-cols-1 md:grid-cols-5 gap-4 lg:gap-8 mb-8 h-auto md:h-[350px]">
+        <main class="visualizer-wrapper">
             
-            <!-- Packet (The moving dot) -->
-            <div id="packet" class="hidden absolute z-50 w-10 h-10 bg-blue-500 rounded-full shadow-[0_0_20px_rgba(59,130,246,0.8)] items-center justify-center text-white text-xs font-bold flex border-2 border-white/20 backdrop-blur-sm">?</div>
-
-            <!-- 1. Client -->
-            <div id="client" class="server-box relative group flex flex-col items-center justify-center p-6 bg-slate-900 rounded-xl border-2 border-slate-800 shadow-lg h-40 md:h-full cursor-help">
-                <div class="absolute tooltip-text bg-slate-800 text-slate-200 text-xs p-2 rounded shadow-xl border border-slate-700 w-48 text-center pointer-events-none z-50">
-                    Your computer (Browser/OS). It needs the IP address to load the website.
+            <div class="topo-container" id="topo-container">
+                <div class="legend-bar">
+                    <div class="legend-item"><span class="legend-tag" style="background: var(--info);">Q</span> DNS Query</div>
+                    <div class="legend-item"><span class="legend-tag" style="background: var(--accent);">A</span> DNS Answer</div>
+                    <div class="legend-item"><span class="legend-tag" style="background: var(--danger);">!</span> Error / Drop</div>
                 </div>
-                <div class="text-4xl mb-3 grayscale group-hover:grayscale-0 transition-all duration-300">💻</div>
-                <h3 class="font-bold text-lg mb-1 text-slate-100">You</h3>
-                <p class="text-xs text-center text-slate-500">Client</p>
-                <div id="client-status" class="mt-3 text-xs font-mono bg-slate-950/50 text-green-400 px-3 py-1.5 rounded border border-green-900/30 hidden"></div>
-            </div>
 
-            <!-- 2. Recursive Resolver -->
-            <div id="resolver" class="server-box relative group flex flex-col items-center justify-center p-6 bg-slate-900 rounded-xl border-2 border-slate-800 shadow-lg h-40 md:h-full cursor-help">
-                <div class="absolute tooltip-text bg-slate-800 text-slate-200 text-xs p-2 rounded shadow-xl border border-slate-700 w-48 text-center pointer-events-none z-50">
-                    The "Librarian". Usually your ISP. It accepts your request and goes hunting for the answer.
+                <svg id="svg-lines"></svg>
+                <div class="packet" id="packet">Q</div>
+
+                <div class="step-overlay" id="step-overlay">
+                    <button class="btn-step" onclick="nextStep()">Next Step ➔</button>
                 </div>
-                <div class="text-4xl mb-3 grayscale group-hover:grayscale-0 transition-all duration-300">🔄</div>
-                <h3 class="font-bold text-lg mb-1 text-slate-100">Resolver</h3>
-                <p class="text-xs text-center text-slate-500">Recursive Server</p>
-            </div>
 
-            <!-- 3. Root Server -->
-            <div id="root" class="server-box relative group flex flex-col items-center justify-center p-6 bg-slate-900 rounded-xl border-2 border-slate-800 shadow-lg h-40 md:h-full cursor-help">
-                 <div class="absolute tooltip-text bg-slate-800 text-slate-200 text-xs p-2 rounded shadow-xl border border-slate-700 w-48 text-center pointer-events-none z-50">
-                    The Start. It knows where to find the lists for .com, .org, .net, etc.
+                <div class="node" id="node-client">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">Browser</span>
+                    <span class="node-desc">Application</span>
                 </div>
-                <div class="text-4xl mb-3 grayscale group-hover:grayscale-0 transition-all duration-300">🌳</div>
-                <h3 class="font-bold text-lg mb-1 text-slate-100">Root</h3>
-                <p class="text-xs text-center text-slate-500">Root Zone (.)</p>
-            </div>
 
-            <!-- 4. TLD Server -->
-            <div id="tld" class="server-box relative group flex flex-col items-center justify-center p-6 bg-slate-900 rounded-xl border-2 border-slate-800 shadow-lg h-40 md:h-full cursor-help">
-                <div class="absolute tooltip-text bg-slate-800 text-slate-200 text-xs p-2 rounded shadow-xl border border-slate-700 w-48 text-center pointer-events-none z-50">
-                    Top Level Domain. Manages specific extensions like .com or .io.
+                <div class="node" id="node-oscache">
+                    <div class="cache-badge" id="badge-os">TTL: --</div>
+                    <span class="node-icon">🧠</span>
+                    <span class="node-name">OS Cache</span>
+                    <span class="node-desc">Local Resolver</span>
                 </div>
-                <div class="text-4xl mb-3 grayscale group-hover:grayscale-0 transition-all duration-300">📚</div>
-                <h3 class="font-bold text-lg mb-1 text-slate-100">TLD</h3>
-                <p class="text-xs text-center text-slate-500">.com / .org</p>
-            </div>
 
-            <!-- 5. Authoritative Server -->
-            <div id="auth" class="server-box relative group flex flex-col items-center justify-center p-6 bg-slate-900 rounded-xl border-2 border-slate-800 shadow-lg h-40 md:h-full cursor-help">
-                <div class="absolute tooltip-text bg-slate-800 text-slate-200 text-xs p-2 rounded shadow-xl border border-slate-700 w-48 text-center pointer-events-none z-50">
-                    The Source. Owned by the domain owner (e.g. Google). Has the specific IP.
+                <div class="node" id="node-resolver">
+                    <div class="cache-badge" id="badge-res">TTL: --</div>
+                    <span class="node-icon">🛡️</span>
+                    <span class="node-name">Resolver</span>
+                    <span class="node-desc">ISP / 8.8.8.8</span>
                 </div>
-                <div class="text-4xl mb-3 grayscale group-hover:grayscale-0 transition-all duration-300">🏢</div>
-                <h3 class="font-bold text-lg mb-1 text-slate-100">Auth NS</h3>
-                <p class="text-xs text-center text-slate-500">Authoritative</p>
-            </div>
-        </div>
 
-        <!-- Technical Logs -->
-        <div class="bg-slate-950 rounded-xl border border-slate-800 p-0 overflow-hidden shadow-inner">
-            <div class="bg-slate-900 p-3 border-b border-slate-800 flex justify-between items-center">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Technical Log Output</span>
-                <span id="timer" class="text-xs font-mono text-slate-500">0ms</span>
+                <div class="node" id="node-root">
+                    <span class="node-icon">🌍</span>
+                    <span class="node-name">Root (.)</span>
+                    <span class="node-desc">Knows the TLDs</span>
+                </div>
+
+                <div class="node" id="node-tld">
+                    <span class="node-icon">🏢</span>
+                    <span class="node-name">TLD Server</span>
+                    <span class="node-desc">.com / .org / .io</span>
+                </div>
+
+                <div class="node" id="node-auth">
+                    <span class="node-icon">🗄️</span>
+                    <span class="node-name">Authoritative</span>
+                    <span class="node-desc">Holds the Record</span>
+                </div>
             </div>
-            <div id="logs" class="log-container h-40 overflow-y-auto p-4 space-y-1.5 font-mono text-sm">
-                <div class="text-slate-600 italic">Waiting for input...</div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <div style="width:10px; height:10px; background:var(--info); border-radius:50%;"></div>
+                    <span>DNS Query Log</span>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span class="log-msg c-sys">Advanced DNS Simulator initialized. Awaiting queries.</span>
+                    </div>
+                </div>
             </div>
-        </div>
+
+        </main>
     </div>
 
     <script>
-        // State
-        let isRunning = false;
-        let isPaused = false;
-        let resumeResolve = null; // Function to resolve the pause promise
-        
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
         const packet = document.getElementById('packet');
-        const resolveBtn = document.getElementById('resolveBtn');
-        const pauseBtn = document.getElementById('pauseBtn');
-        const logContainer = document.getElementById('logs');
-        const timerEl = document.getElementById('timer');
-        const narrativeEl = document.getElementById('narrative-text');
-        const narrativeBox = document.getElementById('narrative-box');
-        let startTime = 0;
+        const consoleEl = document.getElementById('console');
+        
+        const domainInput = document.getElementById('domain-input');
+        const typeSelect = document.getElementById('type-select');
+        const scenarioSelect = document.getElementById('scenario-select');
+        const stepModeCheck = document.getElementById('step-mode');
+        const btnResolve = document.getElementById('btn-resolve');
+        const stepOverlay = document.getElementById('step-overlay');
+        
+        const badgeOS = document.getElementById('badge-os');
+        const badgeRes = document.getElementById('badge-res');
 
-        function setNarrative(text, type = 'neutral') {
-            narrativeEl.style.opacity = '0';
-            setTimeout(() => {
-                narrativeEl.innerHTML = text;
-                narrativeEl.style.opacity = '1';
-                
-                // Visual feedback on the box
-                narrativeBox.className = `bg-slate-900/50 border rounded-xl p-6 mb-8 min-h-[100px] flex items-center justify-center text-center transition-all duration-300 ${type === 'active' ? 'narrative-active border-blue-500/50' : 'border-slate-800'}`;
-            }, 200);
+        const nodes = {
+            client: document.getElementById('node-client'),
+            oscache: document.getElementById('node-oscache'),
+            resolver: document.getElementById('node-resolver'),
+            root: document.getElementById('node-root'),
+            tld: document.getElementById('node-tld'),
+            auth: document.getElementById('node-auth')
+        };
+
+        // --- State ---
+        let isAnimating = false;
+        let waitingForNext = false;
+        let resolveStep = null;
+        
+        // Cache structure: { "domain_TYPE": { val: "...", expires: timestamp } }
+        let osCache = {}; 
+        let resCache = {};
+
+        // --- Helper & Validation ---
+        function isValidDomain(domain) {
+            const regex = /^(?!:\/\/)(?=.{1,255}$)[a-zA-Z0-9-]{1,63}(\.[a-zA-Z0-9-]{1,63})*\.[a-zA-Z]{2,63}$/;
+            return regex.test(domain) && !domain.includes('..');
         }
 
-        function log(message, type = 'info') {
+        function generateFakeRecord(domain, type) {
+            let hash = 0;
+            for (let i = 0; i < domain.length; i++) hash = domain.charCodeAt(i) + ((hash << 5) - hash);
+            hash = Math.abs(hash);
+            
+            if (type === 'A') {
+                let octet1 = (hash % 222) + 1;
+                if (octet1 === 127) octet1 = 128; // Avoid loopback
+                return `${octet1}.${(hash >> 8) % 255}.${(hash >> 16) % 255}.${(hash >> 24) % 255}`;
+            } else if (type === 'AAAA') {
+                return `2001:db8::${(hash % 9999).toString(16)}:${((hash>>8) % 9999).toString(16)}`;
+            } else if (type === 'CNAME') {
+                return `alias.${domain}`;
+            } else if (type === 'MX') {
+                return `10 mail.${domain}`;
+            } else if (type === 'TXT') {
+                return `"v=spf1 include:_spf.google.com ~all"`;
+            }
+        }
+
+        function extractTLD(domain) {
+            const parts = domain.split('.');
+            return parts.length > 1 ? '.' + parts[parts.length - 1] : '.com';
+        }
+
+        // --- Console Logger ---
+        function log(msg, sourceClass = 'c-sys') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
             const div = document.createElement('div');
-            const time = new Date().toLocaleTimeString().split(' ')[0];
-            
-            let color = 'text-slate-400';
-            if (type === 'success') color = 'text-green-400';
-            if (type === 'query') color = 'text-blue-400';
-            if (type === 'response') color = 'text-yellow-400';
-            if (type === 'cache') color = 'text-purple-400';
-            
-            div.innerHTML = `<span class="text-slate-600 mr-2 opacity-50">[${time}]</span> <span class="${color}">${message}</span>`;
-            logContainer.appendChild(div);
-            logContainer.scrollTop = logContainer.scrollHeight;
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-msg ${sourceClass}">${msg}</span>`;
+            consoleEl.appendChild(div);
+            requestAnimationFrame(() => { consoleEl.scrollTop = consoleEl.scrollHeight; });
         }
 
-        function getPosition(elementId) {
-            const el = document.getElementById(elementId);
-            const rect = el.getBoundingClientRect();
-            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            
+        // --- Step Mode Logic ---
+        async function waitStep() {
+            if (!stepModeCheck.checked) return;
+            stepOverlay.style.display = 'block';
+            waitingForNext = true;
+            return new Promise(res => resolveStep = res);
+        }
+
+        function nextStep() {
+            if (waitingForNext && resolveStep) {
+                waitingForNext = false;
+                stepOverlay.style.display = 'none';
+                resolveStep();
+            }
+        }
+
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
             return {
-                x: rect.left + scrollLeft + (rect.width / 2),
-                y: rect.top + scrollTop + (rect.height / 2)
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
             };
         }
 
-        function movePacket(fromId, toId, text = "?") {
+        function drawLines() {
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
+            
+            const draw = (el1, el2, id) => {
+                const p1 = getCenter(el1);
+                const p2 = getCenter(el2);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                line.setAttribute('id', `line-${id}`);
+                svg.appendChild(line);
+            };
+            
+            draw(nodes.client, nodes.oscache, 'c-os');
+            draw(nodes.oscache, nodes.resolver, 'os-res');
+            draw(nodes.resolver, nodes.root, 'res-root');
+            draw(nodes.resolver, nodes.tld, 'res-tld');
+            draw(nodes.resolver, nodes.auth, 'res-auth');
+        }
+
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        function toggleActive(nodeId, state) {
+            if(state) nodes[nodeId].classList.add('active-req');
+            else nodes[nodeId].classList.remove('active-req');
+        }
+
+        function setLineActive(id, state) {
+            const line = document.getElementById(`line-${id}`);
+            if(line) {
+                if(state) line.classList.add('active');
+                else line.classList.remove('active');
+            }
+        }
+
+        function movePacket(fromNode, toNode, duration, char, colorClass, midwayDrop = false) {
             return new Promise(resolve => {
-                const start = getPosition(fromId);
-                const end = getPosition(toId);
+                const start = getCenter(nodes[fromNode]);
+                const end = getCenter(nodes[toNode]);
                 
-                packet.style.display = 'flex';
-                packet.textContent = text;
+                packet.innerText = char;
+                packet.style.background = `var(--${colorClass})`;
+                packet.style.boxShadow = `0 0 15px var(--${colorClass})`;
                 
-                // Reset transition for instant snap to start
                 packet.style.transition = 'none';
-                packet.style.left = `${start.x - 20}px`;
-                packet.style.top = `${start.y - 20}px`;
+                packet.style.left = start.x + 'px';
+                packet.style.top = start.y + 'px';
+                packet.style.opacity = 1;
+                packet.style.transform = 'translate(-50%, -50%) scale(1)';
                 
-                // Force reflow
-                packet.offsetHeight;
-                
-                // Enable transition for move
-                packet.style.transition = 'all 1s cubic-bezier(0.4, 0, 0.2, 1)';
-                packet.style.left = `${end.x - 20}px`;
-                packet.style.top = `${end.y - 20}px`;
-                
-                setTimeout(() => {
-                    resolve();
-                }, 1000);
+                packet.offsetHeight; // force reflow
+
+                if (midwayDrop) {
+                    // Timeout scenario: packet gets stuck halfway
+                    const midX = start.x + (end.x - start.x) * 0.6;
+                    const midY = start.y + (end.y - start.y) * 0.6;
+                    packet.style.transition = `left ${duration}ms ease-out, top ${duration}ms ease-out`;
+                    packet.style.left = midX + 'px';
+                    packet.style.top = midY + 'px';
+
+                    setTimeout(() => {
+                        packet.style.transition = 'transform 0.5s, opacity 0.5s';
+                        packet.style.transform = 'translate(-50%, -50%) scale(2)';
+                        packet.style.opacity = 0;
+                        setTimeout(resolve, 500);
+                    }, duration);
+
+                } else {
+                    packet.style.transition = `left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;
+                    packet.style.left = end.x + 'px';
+                    packet.style.top = end.y + 'px';
+                    setTimeout(resolve, duration);
+                }
             });
         }
 
-        function highlightServer(id, active) {
-            const el = document.getElementById(id);
-            if (active) {
-                el.classList.add('server-active');
-            } else {
-                el.classList.remove('server-active');
+        function hidePacket() {
+            packet.style.opacity = 0;
+        }
+
+        // --- Cache Management ---
+        function checkCache(cacheDict, key) {
+            const entry = cacheDict[key];
+            if (entry && entry.expires > Date.now()) return entry.val;
+            return null;
+        }
+
+        setInterval(() => {
+            const now = Date.now();
+            let osCount = 0, resCount = 0;
+
+            for (let k in osCache) {
+                if (osCache[k].expires > now) osCount = Math.ceil((osCache[k].expires - now) / 1000);
+                else delete osCache[k];
             }
-        }
-
-        function generateRandomIP() {
-            return Array(4).fill(0).map(() => Math.floor(Math.random() * 256)).join('.');
-        }
-
-        // New Delay function that respects Pause
-        async function delay(ms) {
-            // 1. Wait the standard duration
-            await new Promise(resolve => setTimeout(resolve, ms));
-            
-            // 2. Check if we are paused
-            if (isPaused) {
-                // If paused, create a new promise that waits forever until resumeResolve is called
-                log("Simulation paused by user", 'info');
-                await new Promise(resolve => { resumeResolve = resolve; });
-                log("Simulation resumed", 'info');
+            for (let k in resCache) {
+                if (resCache[k].expires > now) resCount = Math.ceil((resCache[k].expires - now) / 1000);
+                else delete resCache[k];
             }
+
+            if (osCount > 0) { badgeOS.style.display = 'block'; badgeOS.innerText = `TTL: ${osCount}s`; }
+            else { badgeOS.style.display = 'none'; }
+
+            if (resCount > 0) { badgeRes.style.display = 'block'; badgeRes.innerText = `TTL: ${resCount}s`; }
+            else { badgeRes.style.display = 'none'; }
+        }, 1000);
+
+        function clearCache() {
+            osCache = {}; resCache = {};
+            log(`--- DNS Caches Cleared ---`, 'c-sys');
+            badgeOS.style.display = 'none';
+            badgeRes.style.display = 'none';
         }
 
-        function togglePause() {
-            if (!isRunning) return;
+        // --- Main Simulation Engine ---
+        async function startResolution() {
+            if (isAnimating) return;
+            const domain = domainInput.value.trim().toLowerCase();
+            const type = typeSelect.value;
+            const scenario = scenarioSelect.value;
 
-            isPaused = !isPaused;
-            const btnText = document.getElementById('pauseBtnText');
-            
-            if (isPaused) {
-                // Changing to Resume state
-                btnText.textContent = "Resume";
-                pauseBtn.classList.remove('bg-slate-700', 'hover:bg-slate-600');
-                pauseBtn.classList.add('bg-green-600', 'hover:bg-green-500');
-            } else {
-                // Changing to Pause state (Resuming)
-                btnText.textContent = "Pause";
-                pauseBtn.classList.add('bg-slate-700', 'hover:bg-slate-600');
-                pauseBtn.classList.remove('bg-green-600', 'hover:bg-green-500');
-                
-                // Trigger the resolve function to unblock the 'delay' function
-                if (resumeResolve) {
-                    resumeResolve();
-                    resumeResolve = null;
-                }
-            }
-        }
-
-        async function startLookup() {
-            if (isRunning) return;
-            
-            const domain = document.getElementById('domainInput').value.trim() || 'example.com';
-            
-            if (!domain.includes('.')) {
-                setNarrative("Please enter a valid domain (like google.com)", "neutral");
+            if (!isValidDomain(domain)) {
+                log(`ERROR: Invalid domain format.`, 'c-err');
                 return;
             }
 
-            const tldExt = domain.split('.').pop();
-            const ip = generateRandomIP();
+            isAnimating = true;
+            btnResolve.disabled = true;
+            const cacheKey = `${domain}_${type}`;
+            
+            log(`------------------------------------------------`, 'c-sys');
+            log(`Browser requests ${type} record for: ${domain}`, 'c-client');
 
-            // Reset UI State
-            isRunning = true;
-            isPaused = false;
-            resumeResolve = null;
-            
-            // UI Button Updates
-            resolveBtn.disabled = true;
-            resolveBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            pauseBtn.disabled = false;
-            pauseBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            pauseBtn.classList.add('bg-slate-700', 'hover:bg-slate-600');
-            pauseBtn.classList.remove('bg-green-600', 'hover:bg-green-500');
-            document.getElementById('pauseBtnText').textContent = "Pause";
-            
-            logContainer.innerHTML = '';
-            document.getElementById('client-status').classList.add('hidden');
-            startTime = Date.now();
-            
-            // --- Step 1: Client Request ---
-            setNarrative(`You want to visit <strong>${domain}</strong>.<br>Your computer checks its cache, doesn't find it, and asks the <strong>Resolver</strong>.`, "active");
-            log(`Client: Requesting IP for ${domain}`, 'info');
-            
-            highlightServer('client', true);
-            await delay(1500); // Replaced standard setTimeout with delay()
-            
-            // Animation: Client -> Resolver
-            log("Query sent to Recursive Resolver (8.8.8.8)", 'query');
-            await movePacket('client', 'resolver', '?');
-            highlightServer('client', false);
-            highlightServer('resolver', true);
-            
-            // --- Step 2: Resolver -> Root ---
-            setNarrative(`The Resolver is the "Librarian". It doesn't know ${domain},<br>so it asks the <strong>Root Server</strong>: "Who handles .${tldExt}?"`, "active");
-            await delay(2000); 
-            log(`Resolver: Asking Root Server for .${tldExt} location`, 'query');
+            // 1. Client to OS Cache
+            toggleActive('client', true);
+            setLineActive('c-os', true);
+            await movePacket('client', 'oscache', 400, 'Q', 'info');
+            toggleActive('client', false);
+            toggleActive('oscache', true);
+            setLineActive('c-os', false);
+            await waitStep();
 
-            // Animation: Resolver -> Root
-            await movePacket('resolver', 'root', '.');
-            highlightServer('resolver', false);
-            highlightServer('root', true);
-            
-            await delay(1000);
-            
-            // Animation: Root -> Resolver (Response)
-            setNarrative(`The Root Server replies: "I don't know the IP,<br>but here is the address for the <strong>.${tldExt} TLD Server</strong>."`, "active");
-            log(`Root: Responding with TLD server list`, 'response');
-            await movePacket('root', 'resolver', 'TLD');
-            highlightServer('root', false);
-            highlightServer('resolver', true);
-            
-            await delay(2000);
+            const osHit = checkCache(osCache, cacheKey);
+            if (osHit && scenario === 'normal') {
+                log(`OS Cache Hit! Found locally.`, 'c-os');
+                setLineActive('c-os', true);
+                await movePacket('oscache', 'client', 400, 'A', 'accent');
+                toggleActive('oscache', false);
+                setLineActive('c-os', false);
+                log(`Response: ${domain} [${type}] -> ${osHit}`, 'c-client');
+                endSim();
+                return;
+            }
 
-            // --- Step 3: Resolver -> TLD ---
-            setNarrative(`Now the Resolver knows who manages .${tldExt}.<br>It asks the <strong>TLD Server</strong>: "Where is ${domain}?"`, "active");
-            log(`Resolver: Querying .${tldExt} TLD Server for ${domain}`, 'query');
-            
-            // Animation: Resolver -> TLD
-            await movePacket('resolver', 'tld', tldExt);
-            highlightServer('resolver', false);
-            highlightServer('tld', true);
-            
-            await delay(1000);
-            
-            // Animation: TLD -> Resolver (Response)
-            setNarrative(`The TLD Server replies: "Go to this specific<br><strong>Authoritative Server</strong>. They have the records for ${domain}."`, "active");
-            log(`TLD: Responding with Authoritative Nameservers`, 'response');
-            await movePacket('tld', 'resolver', 'NS');
-            highlightServer('tld', false);
-            highlightServer('resolver', true);
-            
-            await delay(2000);
+            log(`OS Cache Miss. Forwarding query to Network Resolver.`, 'c-os');
 
-            // --- Step 4: Resolver -> Auth ---
-            setNarrative(`Almost there! The Resolver asks the <strong>Authoritative Server</strong>:<br>"What is the specific IP address for ${domain}?"`, "active");
-            log(`Resolver: Asking Authoritative Server for A-Record`, 'query');
+            // 2. OS Cache to Resolver
+            setLineActive('os-res', true);
+            await movePacket('oscache', 'resolver', 500, 'Q', 'info');
+            toggleActive('oscache', false);
+            toggleActive('resolver', true);
+            setLineActive('os-res', false);
+            await waitStep();
 
-            // Animation: Resolver -> Auth
-            await movePacket('resolver', 'auth', '??');
-            highlightServer('resolver', false);
-            highlightServer('auth', true);
-            
-            await delay(1000);
-            
-            // Animation: Auth -> Resolver (Response)
-            setNarrative(`Success! The Authoritative Server checks its books<br>and responds with the IP: <span class="text-blue-400 font-bold">${ip}</span>.`, "active");
-            log(`Auth: Found A-Record: ${ip}`, 'response');
-            await movePacket('auth', 'resolver', 'IP');
-            highlightServer('auth', false);
-            highlightServer('resolver', true);
-            
-            await delay(2000);
+            const resHit = checkCache(resCache, cacheKey);
+            if (resHit && scenario === 'normal') {
+                log(`Resolver Cache Hit! Returning to OS.`, 'c-res');
+                setLineActive('os-res', true);
+                await movePacket('resolver', 'oscache', 500, 'A', 'accent');
+                toggleActive('resolver', false);
+                toggleActive('oscache', true);
+                setLineActive('os-res', false);
 
-            // --- Step 5: Resolver -> Client ---
-            setNarrative(`The Resolver <strong>caches</strong> the result (so it remembers next time)<br>and gives the number to your computer.`, "active");
-            log(`Resolver: Caching result and sending to Client`, 'success');
+                osCache[cacheKey] = { val: resHit, expires: Date.now() + 15000 };
+                log(`OS caches record. Returning to Browser.`, 'c-os');
+                
+                setLineActive('c-os', true);
+                await movePacket('oscache', 'client', 400, 'A', 'accent');
+                toggleActive('oscache', false);
+                setLineActive('c-os', false);
+                log(`Response: ${domain} [${type}] -> ${resHit}`, 'c-client');
+                endSim();
+                return;
+            }
 
-            // Animation: Resolver -> Client
-            await movePacket('resolver', 'client', '✓');
-            highlightServer('resolver', false);
-            highlightServer('client', true);
+            log(`Resolver Cache Miss. Beginning Iterative Lookup.`, 'c-res');
+            await waitStep();
+
+            // 3. Resolver to Root
+            log(`Asking Root Server (.) for Top Level Domain info...`, 'c-res');
+            setLineActive('res-root', true);
+            await movePacket('resolver', 'root', 700, 'Q', 'purple');
+            toggleActive('resolver', false);
+            toggleActive('root', true);
+            await waitStep();
             
-            // Final State
-            const totalTime = Date.now() - startTime;
-            setNarrative(`<strong>Simulation Complete!</strong><br>Your computer now connects to ${ip}.`, "neutral");
-            log(`Process finished in ${totalTime}ms`, 'success');
-            timerEl.innerText = `${totalTime}ms`;
+            const tld = extractTLD(domain);
+            log(`Root Server replies with referral to ${tld} servers.`, 'c-root');
+            await movePacket('root', 'resolver', 700, 'A', 'purple');
+            toggleActive('root', false);
+            toggleActive('resolver', true);
+            setLineActive('res-root', false);
+            await waitStep();
+
+            // 4. Resolver to TLD
+            log(`Asking TLD Server (${tld}) for Authoritative info...`, 'c-res');
+            setLineActive('res-tld', true);
+            await movePacket('resolver', 'tld', 700, 'Q', 'warning');
+            toggleActive('resolver', false);
+            toggleActive('tld', true);
+            await waitStep();
+
+            log(`TLD Server replies with referral to Auth Name Server.`, 'c-tld');
+            await movePacket('tld', 'resolver', 700, 'A', 'warning');
+            toggleActive('tld', false);
+            toggleActive('resolver', true);
+            setLineActive('res-tld', false);
+            await waitStep();
+
+            // 5. Resolver to Auth
+            log(`Asking Authoritative Server for the exact ${type} Record...`, 'c-res');
+            setLineActive('res-auth', true);
             
-            const clientStatus = document.getElementById('client-status');
-            clientStatus.innerHTML = `Connected: ${ip}`;
-            clientStatus.classList.remove('hidden');
+            if (scenario === 'timeout') {
+                log(`Packet sent, but Auth server is down. Waiting...`, 'c-err');
+                await movePacket('resolver', 'auth', 1500, 'Q', 'danger', true); // midway drop
+                toggleActive('resolver', false);
+                setLineActive('res-auth', false);
+                log(`TIMEOUT: No response from Authoritative Server.`, 'c-err');
+                endSim();
+                return;
+            }
+
+            await movePacket('resolver', 'auth', 700, 'Q', 'danger');
+            toggleActive('resolver', false);
+            toggleActive('auth', true);
+            await waitStep();
+
+            let finalAns, colorTag, statusLog;
+
+            if (scenario === 'nxdomain') {
+                finalAns = 'NXDOMAIN';
+                colorTag = 'danger';
+                statusLog = `Auth Server replies: "NXDOMAIN. This domain does not exist."`;
+            } else {
+                finalAns = generateFakeRecord(domain, type);
+                colorTag = 'danger';
+                statusLog = `Auth Server replies: "The ${type} Record is ${finalAns}"`;
+            }
+
+            log(statusLog, 'c-auth');
+            await movePacket('auth', 'resolver', 700, finalAns === 'NXDOMAIN' ? '!' : 'A', colorTag);
+            toggleActive('auth', false);
+            toggleActive('resolver', true);
+            setLineActive('res-auth', false);
+            await waitStep();
+
+            if (scenario === 'normal') {
+                // Cache it
+                log(`Resolver caches the record (TTL: 30s).`, 'c-res');
+                resCache[cacheKey] = { val: finalAns, expires: Date.now() + 30000 };
+            }
+
+            // Return to OS
+            log(`Resolver returning answer to OS.`, 'c-res');
+            setLineActive('os-res', true);
+            await movePacket('resolver', 'oscache', 500, finalAns === 'NXDOMAIN' ? '!' : 'A', finalAns === 'NXDOMAIN' ? 'danger' : 'accent');
+            toggleActive('resolver', false);
+            toggleActive('oscache', true);
+            setLineActive('os-res', false);
+
+            if (scenario === 'normal') {
+                log(`OS caches the record (TTL: 15s).`, 'c-os');
+                osCache[cacheKey] = { val: finalAns, expires: Date.now() + 15000 };
+            }
+
+            // Return to Client
+            setLineActive('c-os', true);
+            await movePacket('oscache', 'client', 400, finalAns === 'NXDOMAIN' ? '!' : 'A', finalAns === 'NXDOMAIN' ? 'danger' : 'accent');
+            toggleActive('oscache', false);
+            setLineActive('c-os', false);
             
-            packet.style.display = 'none';
-            highlightServer('client', false);
-            
-            // Cleanup
-            isRunning = false;
-            resolveBtn.disabled = false;
-            resolveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            pauseBtn.disabled = true;
-            pauseBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            pauseBtn.classList.remove('bg-green-600');
-            pauseBtn.classList.add('bg-slate-700');
-            document.getElementById('pauseBtnText').textContent = "Pause";
+            if (scenario === 'nxdomain') {
+                log(`Browser Error: DNS_PROBE_FINISHED_NXDOMAIN`, 'c-err');
+            } else {
+                log(`Success: ${domain} [${type}] -> ${finalAns}`, 'c-client');
+            }
+
+            endSim();
         }
-        
-        // Handle window resize
-        window.addEventListener('resize', () => {
-           if(packet.style.display !== 'none') {
-               packet.style.display = 'none'; 
-           }
+
+        function endSim() {
+            hidePacket();
+            isAnimating = false;
+            btnResolve.disabled = false;
+        }
+
+        // Bind Enter key
+        domainInput.addEventListener('keydown', function(e) {
+            if(e.key === 'Enter') startResolution();
         });
+
     </script>
 </body>
 </html>

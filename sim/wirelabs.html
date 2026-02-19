@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | Wireshark Simulator</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* Wireshark Green */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --info: #0ea5e9;   /* Hint Blue */
+            --border: #334155;
+            --selection: #334155;
+            
+            /* Packet Colors (Dark Mode Adapted) */
+            --pkt-udp: #e0f2f1;
+            --pkt-udp-bg: #2a3b47;
+            --pkt-tcp: #e3f2fd;
+            --pkt-tcp-bg: #1e293b; /* Default */
+            --pkt-http: #e8f5e9;
+            --pkt-http-bg: #1b3a24;
+            --pkt-icmp: #fce4ec;
+            --pkt-icmp-bg: #3a1b26;
+            --pkt-dns: #fff3e0;
+            --pkt-dns-bg: #3a2e1b;
+            --pkt-bad: #ffebee;
+            --pkt-bad-bg: #3a1b1b;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 50px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        
+        .brand { font-family: 'Poppins', sans-serif; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 10px; }
+        .back-link { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; }
+        .back-link:hover { color: var(--text-main); }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 50px);
+        }
+
+        /* --- SIDEBAR (MISSION) --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.5);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .mission-header {
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        
+        .mission-title { color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; }
+        .mission-desc { font-size: 0.9rem; color: var(--text-muted); margin-top: 5px; line-height: 1.4; }
+
+        .task-list { list-style: none; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); opacity: 0.8; }
+        .task-checkbox {
+            width: 16px; height: 16px; border: 2px solid var(--text-muted); border-radius: 3px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .task-item.completed .task-checkbox { background: var(--accent); border-color: var(--accent); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 10px; font-weight: bold; }
+
+        .generator-box {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .gen-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; font-weight: bold; }
+        .btn-gen {
+            display: block;
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: left;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .btn-gen:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--border); color: var(--text-muted); }
+
+        /* --- HINT BOX --- */
+        .hint-box {
+            margin-top: 20px;
+            background: rgba(14, 165, 233, 0.1);
+            border-left: 3px solid var(--info);
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            line-height: 1.4;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .hint-label {
+            display: block;
+            font-weight: bold;
+            color: var(--info);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .hint-box code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: var(--font-code);
+            color: var(--accent);
+        }
+
+        /* --- WIRESHARK UI --- */
+        .ws-container {
+            display: grid;
+            grid-template-rows: auto 1fr 1fr;
+            height: 100%;
+            background: var(--bg-dark);
+            overflow: hidden;
+        }
+
+        /* Toolbar */
+        .ws-toolbar {
+            padding: 10px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .icon-btn {
+            background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 5px; border-radius: 4px;
+        }
+        .icon-btn:hover { background: rgba(255,255,255,0.1); color: var(--text-main); }
+        .icon-btn.active { color: #ef4444; animation: pulse 2s infinite; }
+        .icon-btn.start { color: #3b82f6; }
+
+        .filter-bar {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0 10px;
+        }
+        .filter-label { color: var(--accent); font-size: 0.8rem; margin-right: 10px; font-weight: bold; }
+        .filter-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 8px 0;
+            font-family: var(--font-code);
+            outline: none;
+        }
+        .filter-btn {
+            background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-main); padding: 4px 10px; cursor: pointer; border-radius: 3px; font-size: 0.8rem;
+        }
+
+        /* Packet List */
+        .ws-list {
+            overflow-y: auto;
+            background: var(--bg-dark);
+            border-bottom: 1px solid var(--border);
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            position: relative;
+            scroll-behavior: auto; 
+        }
+        .ws-table { width: 100%; border-collapse: collapse; }
+        .ws-table th {
+            position: sticky; top: 0; background: var(--bg-panel); text-align: left; padding: 5px 10px;
+            border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem;
+            border-right: 1px solid var(--border);
+            z-index: 10;
+        }
+        .ws-table td { padding: 4px 10px; border-right: 1px solid #334155; white-space: nowrap; cursor: pointer; }
+        .ws-table tr:hover { background: rgba(255,255,255,0.05) !important; }
+        .ws-table tr.selected { background: var(--selection) !important; color: #fff; }
+        
+        /* Protocol Colors */
+        .row-tcp { background: var(--pkt-tcp-bg); color: #cbd5e1; }
+        .row-udp { background: var(--pkt-udp-bg); color: #e0f2f1; }
+        .row-icmp { background: var(--pkt-icmp-bg); color: #f8bbd0; }
+        .row-http { background: var(--pkt-http-bg); color: #a5d6a7; }
+        .row-dns { background: var(--pkt-dns-bg); color: #ffe0b2; }
+
+        /* Details Pane */
+        .ws-details {
+            background: var(--bg-panel);
+            padding: 10px;
+            overflow-y: auto;
+            font-family: var(--font-ui);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+        }
+        .detail-tree ul { list-style: none; padding-left: 20px; }
+        .detail-tree li { margin-bottom: 2px; }
+        .caret { display: inline-block; width: 10px; color: var(--text-muted); }
+
+        /* Context Menu */
+        #context-menu {
+            position: absolute;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 100;
+            border-radius: 4px;
+        }
+        .ctx-item {
+            padding: 8px 15px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-main);
+        }
+        .ctx-item:hover { background: var(--accent); color: #000; }
+
+        /* Stream Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center; justify-content: center;
+            z-index: 200;
+        }
+        .stream-window {
+            width: 600px; height: 400px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex; flex-direction: column;
+        }
+        .stream-header {
+            padding: 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+        }
+        .stream-content {
+            flex: 1; padding: 15px; font-family: var(--font-code); font-size: 0.85rem; color: #f87171; overflow-y: auto; white-space: pre-wrap;
+        }
+        .stream-close { cursor: pointer; color: var(--text-muted); }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12h20M2 12l2-4M22 12l-2 4"/>
+                <path d="M12 2v20"/>
+                <path d="M6 12a6 6 0 0 1 12 0"/>
+            </svg>
+            Wireshark Simulator
+        </div>
+        <a href="/modules/10-wireshark.html" class="back-link">Exit Simulator</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-header">
+                <div class="mission-title">Mission: Traffic Analysis</div>
+                <p class="mission-desc">Capture, generate, and analyze traffic to identify protocols and data.</p>
+            </div>
+
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Start Capture
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Generate ICMP (Ping)
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Generate HTTP Traffic
+                </li>
+                <li class="task-item" id="task-4">
+                    <div class="task-checkbox"></div> Stop Capture
+                </li>
+                <li class="task-item" id="task-5">
+                    <div class="task-checkbox"></div> Filter: 'icmp'
+                </li>
+                <li class="task-item" id="task-6">
+                    <div class="task-checkbox"></div> Filter: 'dns'
+                </li>
+                <li class="task-item" id="task-7">
+                    <div class="task-checkbox"></div> Follow TCP Stream
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <div class="gen-title">Traffic Generator</div>
+                <button class="btn-gen" id="btn-ping" onclick="genPing()" disabled>⚡ Run Ping (8.8.8.8)</button>
+                <button class="btn-gen" id="btn-http" onclick="genHTTP()" disabled>🌐 Visit Website</button>
+            </div>
+
+            <div class="hint-box" id="hint-box">
+                <span class="hint-label">Next Step:</span>
+                <span id="hint-text">Click the blue <strong>▶</strong> button in the toolbar to start capturing traffic.</span>
+            </div>
+            
+            <div id="status-msg" style="margin-top: 20px; font-size: 0.8rem; color: var(--accent); opacity: 0; transition: opacity 0.5s;">
+                Analyzing...
+            </div>
+        </aside>
+
+        <main class="ws-container">
+            
+            <div class="ws-toolbar">
+                <button class="icon-btn start" id="btn-start" onclick="startCapture()" title="Start Capture">▶</button>
+                <button class="icon-btn" id="btn-stop" onclick="stopCapture()" title="Stop Capture" disabled>⬛</button>
+                <button class="icon-btn" onclick="clearPackets()" title="Restart Capture">↺</button>
+                <div style="width: 1px; height: 20px; background: var(--border); margin: 0 10px;"></div>
+                
+                <div class="filter-bar">
+                    <span class="filter-label">Apply a display filter:</span>
+                    <input type="text" class="filter-input" id="filter-input" placeholder="e.g. ip.addr == 192.168.1.5">
+                    <button class="filter-btn" onclick="applyFilter()">Apply</button>
+                </div>
+            </div>
+
+            <div class="ws-list" id="packet-list-container">
+                <table class="ws-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">No.</th>
+                            <th style="width: 100px;">Time</th>
+                            <th style="width: 140px;">Source</th>
+                            <th style="width: 140px;">Destination</th>
+                            <th style="width: 80px;">Protocol</th>
+                            <th style="width: 60px;">Length</th>
+                            <th>Info</th>
+                        </tr>
+                    </thead>
+                    <tbody id="packet-tbody">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="ws-details" id="details-pane">
+                <div style="color: var(--text-muted); font-style: italic; padding: 20px;">Select a packet to view details.</div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="context-menu">
+        <div class="ctx-item" onclick="followStreamAction()">Follow TCP Stream</div>
+        <div class="ctx-item">Apply as Filter</div>
+    </div>
+
+    <div class="modal-overlay" id="stream-modal">
+        <div class="stream-window">
+            <div class="stream-header">
+                <strong>Follow TCP Stream</strong>
+                <span class="stream-close" onclick="closeModal()">✕</span>
+            </div>
+            <div class="stream-content">GET /login.php HTTP/1.1
+Host: 10.10.10.5
+User-Agent: Mozilla/5.0
+Accept: text/html
+
+HTTP/1.1 200 OK
+Date: Mon, 27 Jul 2026 12:28:53 GMT
+Server: Apache/2.4.41 (Ubuntu)
+Content-Type: text/html
+
+&lt;html&gt;
+&lt;body&gt;
+  &lt;h1&gt;Login Failed&lt;/h1&gt;
+  &lt;p&gt;User 'admin' not found.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE ---
+        let capturing = false;
+        let packetCount = 0;
+        let packets = []; // { no, time, src, dst, proto, len, info, type }
+        let startTime = 0;
+        let noiseInterval;
+        let selectedPacket = null;
+
+        // --- TASKS ---
+        const tasks = {
+            t1: false, t2: false, t3: false, t4: false, t5: false, t6: false, t7: false
+        };
+
+        // --- DOM ---
+        const tbody = document.getElementById('packet-tbody');
+        const listContainer = document.getElementById('packet-list-container');
+        const detailsPane = document.getElementById('details-pane');
+        const btnStart = document.getElementById('btn-start');
+        const btnStop = document.getElementById('btn-stop');
+        const btnPing = document.getElementById('btn-ping');
+        const btnHttp = document.getElementById('btn-http');
+        const filterInput = document.getElementById('filter-input');
+        const hintText = document.getElementById('hint-text');
+
+        // --- CAPTURE LOGIC ---
+        function startCapture() {
+            if (capturing) return;
+            capturing = true;
+            startTime = Date.now();
+            
+            // UI Updates
+            btnStart.disabled = true;
+            btnStop.disabled = false;
+            btnStart.classList.add('active'); // Pulse effect
+            btnPing.disabled = false;
+            btnHttp.disabled = false;
+            
+            updateTask('t1');
+            
+            // Start Noise
+            noiseInterval = setInterval(genNoise, 1500); // Background traffic
+        }
+
+        function stopCapture() {
+            capturing = false;
+            clearInterval(noiseInterval);
+            
+            // UI Updates
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+            btnStart.classList.remove('active');
+            btnPing.disabled = true;
+            btnHttp.disabled = true;
+
+            updateTask('t4');
+        }
+
+        function clearPackets() {
+            tbody.innerHTML = '';
+            packets = [];
+            packetCount = 0;
+            detailsPane.innerHTML = '<div style="color: var(--text-muted); font-style: italic; padding: 20px;">Select a packet to view details.</div>';
+        }
+
+        function addPacket(src, dst, proto, len, info, type) {
+            if (!capturing) return;
+
+            packetCount++;
+            const timeOffset = ((Date.now() - startTime) / 1000).toFixed(6);
+            
+            const pkt = {
+                no: packetCount,
+                time: timeOffset,
+                src, dst, proto, len, info, type
+            };
+            packets.push(pkt);
+
+            renderRow(pkt);
+        }
+
+        function renderRow(pkt) {
+            const row = document.createElement('tr');
+            row.className = `row-${pkt.type}`;
+            row.innerHTML = `
+                <td>${pkt.no}</td>
+                <td>${pkt.time}</td>
+                <td>${pkt.src}</td>
+                <td>${pkt.dst}</td>
+                <td>${pkt.proto}</td>
+                <td>${pkt.len}</td>
+                <td>${pkt.info}</td>
+            `;
+            row.onclick = () => selectPacket(row, pkt);
+            row.oncontextmenu = (e) => showContextMenu(e, pkt);
+            
+            // Apply current filter visibility
+            const currentFilter = filterInput.value.toLowerCase().trim();
+            if (currentFilter && !checkFilter(pkt, currentFilter)) {
+                row.style.display = 'none';
+            }
+
+            tbody.appendChild(row);
+            
+            // FIX: Smooth scroll only the packet list container
+            if (listContainer) {
+                listContainer.scrollTop = listContainer.scrollHeight;
+            }
+        }
+
+        // --- TRAFFIC GENERATORS ---
+        function genNoise() {
+            // Random ARP or SSDP
+            if (Math.random() > 0.5) {
+                addPacket('Asustek_1a:2b:3c', 'Broadcast', 'ARP', 42, 'Who has 192.168.1.1? Tell 192.168.1.55', 'arp');
+            } else {
+                addPacket('192.168.1.55', '239.255.255.250', 'SSDP', 175, 'M-SEARCH * HTTP/1.1', 'udp');
+            }
+        }
+
+        function genPing() {
+            addPacket('192.168.1.55', '8.8.8.8', 'ICMP', 98, 'Echo (ping) request  id=0x1234, seq=1/1, ttl=64', 'icmp');
+            setTimeout(() => {
+                if(capturing) addPacket('8.8.8.8', '192.168.1.55', 'ICMP', 98, 'Echo (ping) reply    id=0x1234, seq=1/1, ttl=115', 'icmp');
+            }, 100);
+            updateTask('t2');
+        }
+
+        function genHTTP() {
+            updateTask('t3');
+            // DNS
+            addPacket('192.168.1.55', '192.168.1.1', 'DNS', 74, 'Standard query 0xab12 A example.com', 'dns');
+            setTimeout(() => { if(capturing) addPacket('192.168.1.1', '192.168.1.55', 'DNS', 90, 'Standard query response 0xab12 A example.com A 10.10.10.5', 'dns'); }, 50);
+            
+            // TCP Handshake
+            setTimeout(() => { if(capturing) addPacket('192.168.1.55', '10.10.10.5', 'TCP', 66, '54321 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460', 'tcp'); }, 100);
+            setTimeout(() => { if(capturing) addPacket('10.10.10.5', '192.168.1.55', 'TCP', 66, '80 → 54321 [SYN, ACK] Seq=0 Ack=1 Win=29200 Len=0', 'tcp'); }, 150);
+            setTimeout(() => { if(capturing) addPacket('192.168.1.55', '10.10.10.5', 'TCP', 60, '54321 → 80 [ACK] Seq=1 Ack=1 Win=64240 Len=0', 'tcp'); }, 180);
+
+            // HTTP
+            setTimeout(() => { if(capturing) addPacket('192.168.1.55', '10.10.10.5', 'HTTP', 430, 'GET /login.php HTTP/1.1', 'http'); }, 220);
+            setTimeout(() => { if(capturing) addPacket('10.10.10.5', '192.168.1.55', 'TCP', 60, '80 → 54321 [ACK] Seq=1 Ack=371 Win=30000 Len=0', 'tcp'); }, 250);
+            setTimeout(() => { if(capturing) addPacket('10.10.10.5', '192.168.1.55', 'HTTP', 580, 'HTTP/1.1 200 OK  (text/html)', 'http'); }, 300);
+        }
+
+        // --- FILTERING ---
+        filterInput.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") applyFilter();
+        });
+
+        function applyFilter() {
+            const term = filterInput.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#packet-tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                
+                let match = true;
+                if (term === 'icmp') {
+                    match = text.includes('icmp');
+                    updateTask('t5');
+                } else if (term === 'dns') {
+                    match = text.includes('dns');
+                    updateTask('t6');
+                } else if (term === 'http') {
+                    match = text.includes('http');
+                } else if (term === 'tcp') {
+                    match = text.includes('tcp') || text.includes('http');
+                } else if (term !== '') {
+                    match = text.includes(term);
+                }
+
+                row.style.display = match ? '' : 'none';
+            });
+        }
+
+        function checkFilter(pkt, term) {
+            if (term === '') return true;
+            const text = `${pkt.no} ${pkt.src} ${pkt.dst} ${pkt.proto} ${pkt.info}`.toLowerCase();
+            return text.includes(term);
+        }
+
+        // --- INTERACTION ---
+        function selectPacket(row, pkt) {
+            // Highlight
+            document.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+            row.classList.add('selected');
+            selectedPacket = pkt;
+
+            // Update Details Pane
+            let detailsHTML = `
+                <div class="detail-tree">
+                    <ul>
+                        <li><span class="caret">▼</span> Frame ${pkt.no}: ${pkt.len} bytes on wire</li>
+                        <li><span class="caret">▼</span> Ethernet II, Src: Asustek_1a:2b:3c, Dst: Router_ff:ee:dd</li>
+                        <li><span class="caret">▼</span> Internet Protocol Version 4, Src: ${pkt.src}, Dst: ${pkt.dst}</li>
+            `;
+
+            if (pkt.proto === 'ICMP') {
+                detailsHTML += `<li><span class="caret">▼</span> Internet Control Message Protocol</li><ul><li>Type: 8 (Echo Request)</li><li>Code: 0</li></ul>`;
+            } else if (pkt.proto === 'TCP' || pkt.proto === 'HTTP') {
+                detailsHTML += `<li><span class="caret">▼</span> Transmission Control Protocol, Src Port: 54321, Dst Port: 80</li>`;
+                if (pkt.proto === 'HTTP') {
+                    detailsHTML += `<li><span class="caret">▼</span> Hypertext Transfer Protocol</li><ul><li>GET /login.php HTTP/1.1\\r\\n</li><li>Host: 10.10.10.5\\r\\n</li></ul>`;
+                }
+            } else if (pkt.proto === 'DNS') {
+                detailsHTML += `<li><span class="caret">▼</span> User Datagram Protocol, Src Port: 44444, Dst Port: 53</li>`;
+                detailsHTML += `<li><span class="caret">▼</span> Domain Name System (query)</li>`;
+            }
+
+            detailsHTML += `</ul></div>`;
+            detailsPane.innerHTML = detailsHTML;
+        }
+
+        // --- CONTEXT MENU (FOLLOW STREAM) ---
+        const ctxMenu = document.getElementById('context-menu');
+        
+        function showContextMenu(e, pkt) {
+            e.preventDefault();
+            if (pkt.type === 'http' || pkt.type === 'tcp') {
+                ctxMenu.style.display = 'block';
+                ctxMenu.style.left = e.pageX + 'px';
+                ctxMenu.style.top = e.pageY + 'px';
+                selectedPacket = pkt; 
+            }
+        }
+
+        document.onclick = function() { ctxMenu.style.display = 'none'; }
+
+        function followStreamAction() {
+            updateTask('t7');
+            document.getElementById('stream-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('stream-modal').style.display = 'none';
+        }
+
+        // --- TASK & HINT LOGIC ---
+        function updateTask(id) {
+            if (!tasks[id]) {
+                tasks[id] = true;
+                const el = document.getElementById('task-' + id.replace('t', ''));
+                if (el) el.classList.add('completed');
+                updateHints();
+                checkCompletion();
+            }
+        }
+
+        function updateHints() {
+            if (!tasks.t1) hintText.innerHTML = "Click the blue <strong>▶</strong> button in the toolbar to start capturing traffic.";
+            else if (!tasks.t2) hintText.innerHTML = "Use the <strong>Traffic Generator</strong> to 'Run Ping'. This creates ICMP packets.";
+            else if (!tasks.t3) hintText.innerHTML = "Click <strong>Visit Website</strong> to generate HTTP and DNS traffic.";
+            else if (!tasks.t4) hintText.innerHTML = "Click the square <strong>⬛ Stop</strong> button to freeze the capture for analysis.";
+            else if (!tasks.t5) hintText.innerHTML = "Type <code>icmp</code> in the filter bar (top) and press Apply.";
+            else if (!tasks.t6) hintText.innerHTML = "Type <code>dns</code> in the filter bar to see domain queries.";
+            else if (!tasks.t7) hintText.innerHTML = "Filter for <code>http</code>, right-click a packet, and choose <strong>Follow TCP Stream</strong>.";
+            else hintText.innerHTML = "Mission Complete! You can reset or explore captured packets.";
+        }
+
+        function checkCompletion() {
+            const allDone = Object.values(tasks).every(v => v === true);
+            if (allDone) {
+                const status = document.getElementById('status-msg');
+                status.innerText = "MISSION COMPLETE. Traffic Analyzed.";
+                status.style.opacity = 1;
+                status.style.color = "#22c55e";
+            }
+        }
+
+    </script>
+</body>
+</html>

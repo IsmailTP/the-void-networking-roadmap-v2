@@ -5,16 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- SEO METADATA -->
     <meta name="description"
         content="Learn the essential hardware of cybersecurity: Routers, Switches, Firewalls, and IDS/IPS. Understand how they protect and manage data flow.">
     <meta name="keywords"
-        content="Network Devices, Router vs Switch, Firewall basics, IDS vs IPS, Proxy Server explained, Cybersecurity for beginners">
+        content="Network Devices, Router vs Switch, Firewall basics, IDS vs IPS, Proxy Server explained, Cybersecurity for beginners, OSI Layers">
     <meta name="author" content="The Void">
 
-    <title>The Void | Network Devices</title>
+    <title>The Void | Module 09 - Network Devices</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -141,6 +139,18 @@
             border-color: rgba(34, 197, 94, 0.3);
         }
 
+        .layer-badge {
+            display: inline-block;
+            margin-bottom: 15px;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
         /* --- LAYOUT GRID --- */
         .layout-grid {
             display: grid;
@@ -197,16 +207,17 @@
         /* --- CONTENT STYLES --- */
         main h2 {
             font-size: 1.8rem;
-            margin: 0 0 15px;
+            margin: 0 0 5px;
             color: var(--text-main);
             scroll-margin-top: 100px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 15px;
         }
 
         .section-block {
             margin-bottom: 60px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 40px;
         }
+        .section-block:last-of-type { border-bottom: none; }
 
         .info-grid {
             display: grid;
@@ -249,6 +260,7 @@
             font-family: var(--font-code);
             font-size: 0.85rem;
             border: 1px solid var(--border);
+            flex-wrap: wrap;
         }
 
         .flow-node {
@@ -308,6 +320,12 @@
             color: var(--text-muted);
         }
 
+        /* --- TABLE STYLE --- */
+        .table-container { overflow-x: auto; margin: 25px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+        table { width: 100%; border-collapse: collapse; background: var(--bg-card); }
+        th { text-align: left; padding: 15px; background: rgba(0,0,0,0.2); color: var(--accent); border-bottom: 1px solid var(--border); font-size: 0.9rem;}
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 0.9rem; }
+
         .module-footer {
             margin-top: 40px;
             padding-top: 30px;
@@ -353,14 +371,14 @@
     <div class="container">
         <nav class="top-nav">
             <a href="../index.html" class="back-link">← Back to Roadmap</a>
-            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">Module 08</span>
+            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">Module 09</span>
         </nav>
 
         <header>
             <div class="module-meta">
-                <span class="meta-badge difficulty">Beginner</span>
+                <span class="meta-badge difficulty">Beginner → Intermediate</span>
                 <span class="meta-badge">⏱ 45 Minutes</span>
-                <span class="meta-badge">Prereq: Module 05 & 06</span>
+                <span class="meta-badge">Prereq: Module 05 & 08</span>
             </div>
             <h1>Network Devices</h1>
             <p style="max-width: 700px;">To defend a network, you must know the hardware. Learn the structured role of
@@ -377,15 +395,16 @@
                     <a href="#ids">4. IDS</a>
                     <a href="#ips">5. IPS</a>
                     <a href="#proxy">6. Proxy Server</a>
-                    <a href="#journey">7. The Journey</a>
+                    <a href="#journey">7. Traffic Journey</a>
+                    <a href="#troubleshoot">8. Troubleshooting</a>
                     <a href="#recap">📌 Recap</a>
                 </div>
             </aside>
 
             <main>
-                <!-- 1. ROUTER -->
                 <section id="router" class="section-block">
                     <h2>1. The Router</h2>
+                    <span class="layer-badge">Layer 3: Network</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -409,54 +428,26 @@
                         <div class="flow-arrow">⟶</div>
                         <div class="flow-node">Internet/ISP</div>
                     </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Usually placed between your internal network and your Internet Service Provider (ISP).
-                    </p>
-
+                    
                     <h3>How It Works</h3>
                     <p>It reads the <strong>IP Address</strong> on a packet and sends it to the best path to reach its
-                        destination. It chooses the best path using something called a routing table (a list of known
-                        network paths).</p>
-
-                    <h3>Real-Life Example</h3>
-                    <p>Sending a letter to a friend in another country. The local post office sorts it and sends it to
-                        the international terminal.</p>
-
-                    <h3>What Happens If It Fails?</h3>
-                    <ul class="simple-list">
-                        <li>The entire building loses Internet access.</li>
-                        <li>Internal devices can still talk to each other, but not outside.</li>
-                    </ul>
+                        destination. It chooses the best path using a routing table.</p>
 
                     <div class="security-mindset">
-                        <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
-                        <p style="margin-bottom:0; font-size:0.9rem;">In small networks, routers may act as the first
-                            line of defense. In larger networks, firewalls usually handle security.</p>
-                    </div>
-
-                    <div class="info-card" style="margin-top:20px; border-color: var(--accent);">
-                        <h4 style="color: var(--accent);">Common Confusion</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li><strong>Router</strong> connects networks using IP addresses.</li>
-                            <li><strong>Switch</strong> connects devices inside a network using MAC addresses.</li>
+                        <h4 style="margin-bottom:5px; color:#f87171;">⚠ Common Attack Surface</h4>
+                        <ul class="simple-list" style="margin-bottom:0; color: #cbd5e1;">
+                            <li><strong>Default Credentials:</strong> Hackers try admin/admin to take control.</li>
+                            <li><strong>Exposed Services:</strong> Leaving SSH/Telnet open to the internet.</li>
+                            <li><strong>Outdated Firmware:</strong> Old software with known vulnerabilities.</li>
                         </ul>
                     </div>
 
-                    <a href="/sim/routing1.html" class="btn-sim">Launch Router Simulator</a>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>Does a Router use MAC addresses or IP addresses? (Answer: IP)</li>
-                            <li>Does it connect devices inside a room, or connect networks? (Answer: Networks)</li>
-                        </ul>
-                    </div>
+                    <a href="../sim/routing1.html" class="btn-sim">Launch Router Simulator</a>
                 </section>
 
-                <!-- 2. SWITCH -->
                 <section id="switch" class="section-block">
                     <h2>2. The Switch</h2>
+                    <span class="layer-badge">Layer 2: Data Link</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -471,52 +462,24 @@
                         </div>
                     </div>
 
-                    <div class="simple-flow">
-                        <div class="flow-node">PC A</div>
-                        <div class="flow-arrow">⟷</div>
-                        <div class="flow-node" style="border-color: var(--accent);">Switch</div>
-                        <div class="flow-arrow">⟷</div>
-                        <div class="flow-node">Printer</div>
-                    </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Usually placed inside your office/home connecting PCs and printers.
-                    </p>
-
                     <h3>How It Works</h3>
                     <p>It uses <strong>MAC Addresses</strong> to learn where devices are plugged in. It stores these
-                        addresses in something called a MAC table so it remembers where devices are connected.</p>
-
-                    <h3>Real-Life Example</h3>
-                    <p>Passing a note to a specific person in a classroom, rather than shouting it to the whole room.
-                    </p>
-
-                    <h3>What Happens If It Fails?</h3>
-                    <ul class="simple-list">
-                        <li>Devices in the office/home cannot talk to each other.</li>
-                        <li>You cannot print or share files locally.</li>
-                    </ul>
+                        addresses in a MAC Address Table (CAM Table).</p>
 
                     <div class="security-mindset">
-                        <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
-                        <p style="margin-bottom:0; font-size:0.9rem;">Hackers try to "flood" switches to make them fail
-                            and act like a Hub (broadcasting all data), allowing them to steal passwords.</p>
-                    </div>
-
-                    <a href="/sim/vlan.html" class="btn-sim">Launch Switch Simulator</a>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>Does a Switch use IP or MAC? (Answer: MAC)</li>
-                            <li>Does it connect to the internet directly? (Answer: No, it connects to a Router)</li>
+                        <h4 style="margin-bottom:5px; color:#f87171;">⚠ Common Attack Surface</h4>
+                        <ul class="simple-list" style="margin-bottom:0; color: #cbd5e1;">
+                            <li><strong>VLAN Hopping:</strong> Escaping a restricted network segment.</li>
+                            <li><strong>CAM Table Flooding:</strong> Overwhelming the switch so it fails open (acting like a Hub), allowing traffic sniffing.</li>
                         </ul>
                     </div>
+
+                    <a href="../sim/vlan.html" class="btn-sim">Launch Switch Simulator</a>
                 </section>
 
-                <!-- 3. FIREWALL -->
                 <section id="firewall" class="section-block">
                     <h2>3. The Firewall</h2>
+                    <span class="layer-badge">Layer 3/4 (Transport)</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -531,57 +494,23 @@
                         </div>
                     </div>
 
-                    <div class="simple-flow">
-                        <div class="flow-node">Internet</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node" style="border-color: var(--danger);">Firewall</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node">Internal Network</div>
-                    </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Usually placed between the Internet and your internal network.
-                    </p>
-
-                    <h3>How It Works</h3>
-                    <p>It checks a list of rules (Ex: "Block Port 23"). Rules are processed in order. The first matching
-                        rule decides what happens.</p>
-
-                    <h3>Real-Life Example</h3>
-                    <p>A bouncer at a club checking IDs against a guest list.</p>
-
-                    <h3>What Happens If It Fails?</h3>
-                    <ul class="simple-list">
-                        <li>If it fails "Open": Anyone can enter (Dangerous).</li>
-                        <li>If it fails "Closed": No one can enter or leave (No Internet).</li>
-                    </ul>
-
                     <div class="security-mindset">
-                        <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
-                        <p style="margin-bottom:0; font-size:0.9rem;">A misconfigured firewall is the #1 way hackers get
-                            in. Default policy should always be "Block All" unless needed.</p>
+                        <h4 style="margin-bottom:5px; color:#f87171;">⚠ Common Attack Surface</h4>
+                        <ul class="simple-list" style="margin-bottom:0; color: #cbd5e1;">
+                            <li><strong>Rule Misconfiguration:</strong> Leaving "Any/Any" allow rules enabled.</li>
+                            <li><strong>Shadow Rules:</strong> Old rules that conflict with new security policies.</li>
+                        </ul>
                     </div>
 
                     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0;">
-                        <a href="/sim/firewall_logic.html" class="btn-sim" style="margin: 0; flex: 1;">Launch Logic
-                            Sim</a>
-                        <a href="/sim/firewall_pro.html" class="btn-sim"
-                            style="margin: 0; flex: 1; border-color: var(--purple); color: var(--purple);">Launch Pro
-                            Sim</a>
-                    </div>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>What does "Stateful" mean? (Answer: Remembers connections)</li>
-                            <li>Should the default rule be Allow or Deny? (Answer: Deny)</li>
-                        </ul>
+                        <a href="../sim/firewall_logic.html" class="btn-sim" style="margin: 0; flex: 1;">Launch Logic Sim</a>
+                        <a href="../sim/firewall_pro.html" class="btn-sim" style="margin: 0; flex: 1; border-color: var(--purple); color: var(--purple);">Launch Pro Sim</a>
                     </div>
                 </section>
 
-                <!-- 4. IDS -->
                 <section id="ids" class="section-block">
                     <h2>4. IDS (Intrusion Detection System)</h2>
+                    <span class="layer-badge">Layer 3–7</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -596,44 +525,18 @@
                         </div>
                     </div>
 
-                    <div class="simple-flow">
-                        <div class="flow-node">Traffic Copy</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node" style="border-color: var(--warning);">IDS (Passive)</div>
-                    </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Placed near the firewall to monitor or block malicious traffic.
-                    </p>
-
-                    <h3>How It Works</h3>
-                    <p>It compares traffic against a database of known attack "signatures." If it sees a match, it sends
-                        an alert.</p>
-
-                    <h3>Real-Life Example</h3>
-                    <p>A security camera recording a break-in. It sees the crime, but cannot physically stop the thief.
-                    </p>
-
-                    <h3>What Happens If It Fails?</h3>
+                    <h3>Detection Methods</h3>
                     <ul class="simple-list">
-                        <li>Attacks happen without you knowing.</li>
-                        <li>Traffic still flows normally (it sits on the side).</li>
+                        <li><strong>Signature Based:</strong> Compares traffic against a database of known attacks.</li>
+                        <li><strong>Anomaly Based:</strong> Learns "normal" traffic patterns and alerts on unusual behavior (e.g., a printer sending 10GB of data at 3 AM).</li>
                     </ul>
 
-                    <a href="/sim/ids.html" class="btn-sim">Launch IDS Simulator</a>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>Does an IDS stop the attack? (Answer: No, it alerts)</li>
-                            <li>Does it sit directly in the path of traffic? (Answer: No, usually passive)</li>
-                        </ul>
-                    </div>
+                    <a href="../sim/ids.html" class="btn-sim">Launch IDS Simulator</a>
                 </section>
 
-                <!-- 5. IPS -->
                 <section id="ips" class="section-block">
                     <h2>5. IPS (Intrusion Prevention System)</h2>
+                    <span class="layer-badge">Layer 3–7</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -648,22 +551,6 @@
                         </div>
                     </div>
 
-                    <div class="simple-flow">
-                        <div class="flow-node">Internet</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node" style="border-color: var(--danger);">IPS (Inline)</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node">Server</div>
-                    </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Placed near the firewall to monitor or block malicious traffic.
-                    </p>
-
-                    <h3>How It Works</h3>
-                    <p>It sits <strong>inline</strong> (in the middle). If it detects an attack, it drops the packet
-                        immediately.</p>
-
                     <div class="info-card" style="margin-top:20px;">
                         <h4>IDS vs IPS (Quick Comparison)</h4>
                         <p style="margin-bottom:0; font-size:0.9rem;">
@@ -671,28 +558,11 @@
                             <strong>IPS</strong> = Guard (Detects + Blocks).
                         </p>
                     </div>
-
-                    <h3>Real-Life Example</h3>
-                    <p>A guard dog that bites an intruder trying to jump the fence.</p>
-
-                    <h3>What Happens If It Fails?</h3>
-                    <ul class="simple-list">
-                        <li>If it breaks, internet connection is lost (because it sits in the middle).</li>
-                        <li>It might block legitimate users by mistake (False Positive).</li>
-                    </ul>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>Does an IPS stop the attack? (Answer: Yes)</li>
-                            <li>What is the risk? (Answer: Blocking real users)</li>
-                        </ul>
-                    </div>
                 </section>
 
-                <!-- 6. PROXY -->
                 <section id="proxy" class="section-block">
                     <h2>6. Proxy Server</h2>
+                    <span class="layer-badge">Layer 7 (Application)</span>
 
                     <div class="info-grid">
                         <div class="info-card">
@@ -707,56 +577,20 @@
                         </div>
                     </div>
 
-                    <div class="simple-flow">
-                        <div class="flow-node">You</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node" style="border-color: var(--purple);">Proxy</div>
-                        <div class="flow-arrow">⟶</div>
-                        <div class="flow-node">Website</div>
-                    </div>
-                    <p
-                        style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -10px; margin-bottom: 25px;">
-                        📍 Can sit between users and the internet (forward proxy) or between internet and servers
-                        (reverse proxy).
-                    </p>
-
-                    <h3>How It Works</h3>
-                    <p>You talk to the proxy. The proxy talks to the website. The website only sees the proxy, not you.
-                    </p>
-
-                    <h3>Real-Life Example</h3>
-                    <p>A lawyer speaking for a client in court. The client doesn't speak directly to the judge.</p>
-
-                    <h3>What Happens If It Fails?</h3>
-                    <ul class="simple-list">
-                        <li>You cannot access the websites the proxy was handling.</li>
-                        <li>Your real IP might be exposed if you bypass it.</li>
-                    </ul>
-
                     <div class="security-mindset">
-                        <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
-                        <p style="margin-bottom:0; font-size:0.9rem;">Hackers use proxies to hide their location when
-                            attacking. Companies use them to inspect employee traffic.</p>
+                        <h4 style="margin-bottom:5px; color:#f87171;">⚠ Common Attack Surface</h4>
+                        <p style="margin-bottom:0; font-size:0.9rem;"><strong>Open Proxy Abuse:</strong> If not secured, hackers can use your proxy to launch attacks, masking their identity with your IP.</p>
                     </div>
 
-                    <a href="/sim/proxy.html" class="btn-sim">Launch Proxy Simulator</a>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>Does the website see your IP address? (Answer: No)</li>
-                            <li>Can a proxy block websites? (Answer: Yes)</li>
-                        </ul>
-                    </div>
+                    <a href="../sim/proxy.html" class="btn-sim">Launch Proxy Simulator</a>
                 </section>
 
-                <!-- FULL TRAFFIC JOURNEY -->
                 <section id="journey" class="section-block">
                     <h2>7. The Traffic Journey</h2>
                     <p>When you request a website, your data travels through these devices in order:</p>
 
-                    <div class="simple-flow" style="flex-wrap: wrap;">
-                        <div class="flow-node">Your Laptop</div>
+                    <div class="simple-flow">
+                        <div class="flow-node">Laptop</div>
                         <div class="flow-arrow">⟶</div>
                         <div class="flow-node">Switch</div>
                         <div class="flow-arrow">⟶</div>
@@ -766,35 +600,77 @@
                         <div class="flow-arrow">⟶</div>
                         <div class="flow-node">Internet</div>
                     </div>
-
-                    <p>The <strong>Switch</strong> moves data out of your room. The <strong>Router</strong> moves it out
-                        of the building. The <strong>Firewall</strong> checks it for safety before it leaves.</p>
                 </section>
 
-                <!-- RECAP -->
-                <section id="recap" style="border-bottom: none;">
-                    <div
-                        style="background: var(--bg-card); padding: 30px; border-radius: var(--radius); border: 1px solid var(--border);">
-                        <h3>📌 Recap</h3>
-                        <ul class="simple-list" style="color: var(--text-main);">
-                            <li><strong>Router:</strong> Connects Networks (IP).</li>
-                            <li><strong>Switch:</strong> Connects Devices (MAC).</li>
-                            <li><strong>Firewall:</strong> The Gatekeeper (Allow/Deny).</li>
-                            <li><strong>IDS:</strong> The Camera (Alerts).</li>
-                            <li><strong>IPS:</strong> The Guard (Blocks).</li>
-                            <li><strong>Proxy:</strong> The Middleman (Hides Identity).</li>
+                <section id="troubleshoot" class="section-block">
+                    <h2>8. Troubleshooting Scenario</h2>
+                    <div class="info-card" style="border-left: 4px solid var(--accent);">
+                        <h4 style="color: var(--accent);">Scenario: No Internet Access</h4>
+                        <p><strong>Symptoms:</strong> Users in the office cannot access Google.com, but they CAN print documents to the office printer.</p>
+                        <p><strong>Analysis:</strong></p>
+                        <ul class="simple-list" style="margin-bottom: 0;">
+                            <li>Since printing works, the <strong>Switch</strong> (Layer 2) is functioning correctly.</li>
+                            <li>The issue lies beyond the local network.</li>
+                            <li><strong>Suspects:</strong> The Router (Gateway) or the Firewall rule blocking outbound traffic.</li>
                         </ul>
                     </div>
                 </section>
 
-                <!-- FOOTER NAV -->
+                <section id="recap" style="border-bottom: none;">
+                    <h3>📌 Device Comparison</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Device</th>
+                                    <th>Primary Layer</th>
+                                    <th>Function</th>
+                                    <th>Main Security Risk</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Router</td>
+                                    <td>Layer 3</td>
+                                    <td>Connect Networks</td>
+                                    <td>Misrouting / Default Creds</td>
+                                </tr>
+                                <tr>
+                                    <td>Switch</td>
+                                    <td>Layer 2</td>
+                                    <td>Connect Devices</td>
+                                    <td>Flooding / VLAN Hopping</td>
+                                </tr>
+                                <tr>
+                                    <td>Firewall</td>
+                                    <td>Layer 3/4</td>
+                                    <td>Filter Traffic</td>
+                                    <td>Misconfiguration</td>
+                                </tr>
+                                <tr>
+                                    <td>IDS</td>
+                                    <td>Passive</td>
+                                    <td>Detect Attacks</td>
+                                    <td>Missed Alerts</td>
+                                </tr>
+                                <tr>
+                                    <td>Proxy</td>
+                                    <td>Layer 7</td>
+                                    <td>Middleman</td>
+                                    <td>Bypass / Open Relay</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <div class="module-footer">
                     <a href="07-routing.html" class="back-link">← Previous Module</a>
                     <div>
                         <div
                             style="text-align: right; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted);">
-                            Next: Troubleshooting & Command Line</div>
-                        <a href="/modules/09-linux.html" class="btn-next">Next Module →</a>
+                            Next: Networking in Linux</div>
+                        <a href="09-linux.html" class="btn-next">Next Module →</a>
                     </div>
                 </div>
             </main>
@@ -829,7 +705,7 @@
 
         // Progress Tracking
         window.onload = function () {
-            const MODULE_ID = 8;
+            const MODULE_ID = 9;
             let savedProgress = JSON.parse(localStorage.getItem('voidNetProgress')) || [];
             if (!savedProgress.includes(MODULE_ID)) {
                 savedProgress.push(MODULE_ID);

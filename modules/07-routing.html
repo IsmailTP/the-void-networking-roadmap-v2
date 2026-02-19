@@ -5,16 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- SEO METADATA -->
     <meta name="description"
-        content="Master Routing Fundamentals: Learn how routers move traffic, the role of the Default Gateway, Routing Tables, and how NAT allows private networks to access the internet.">
+        content="Master Routing Fundamentals: Learn how routers move traffic, the role of the Default Gateway, Routing Tables, NAT/PAT, and Static vs Dynamic Routing.">
     <meta name="keywords"
-        content="Routing, Default Gateway, Routing Table, Static Routing, Dynamic Routing, NAT, Network Address Translation, NAT Traversal">
+        content="Routing, Default Gateway, Routing Table, Static Routing, Dynamic Routing, NAT, PAT, Longest Prefix Match, Traceroute, IP Route">
     <meta name="author" content="The Void">
 
-    <title>The Void | Routing & Network Flow</title>
+    <title>The Void | Module 08 - Routing & Network Flow</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -258,6 +256,7 @@
             font-family: var(--font-code);
             font-size: 0.9rem;
             color: #c9d1d9;
+            overflow-x: auto;
         }
 
         .terminal-header {
@@ -288,6 +287,45 @@
             color: var(--accent);
         }
 
+        .comment {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        /* --- VISUAL ELEMENTS --- */
+        .decision-engine {
+            display: grid;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .decision-step {
+            background: var(--bg-card);
+            border-left: 3px solid var(--border);
+            padding: 15px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            position: relative;
+        }
+
+        .decision-step.active {
+            border-left-color: var(--accent);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .step-num {
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: block;
+            text-transform: uppercase;
+        }
+
+        .step-logic {
+            font-family: var(--font-code);
+            color: var(--accent);
+        }
+
         /* --- NAT FLOW VISUAL --- */
         .nat-visual {
             display: flex;
@@ -298,11 +336,14 @@
             border-radius: var(--radius);
             margin: 25px 0;
             border: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 20px;
         }
 
         .nat-zone {
             text-align: center;
             flex: 1;
+            min-width: 150px;
         }
 
         .nat-arrow {
@@ -323,7 +364,7 @@
             font-family: var(--font-code);
             font-weight: bold;
             color: var(--text-main);
-            font-size: 1.1rem;
+            font-size: 1.0rem;
         }
 
         /* --- SPECIAL BOXES --- */
@@ -389,6 +430,14 @@
             .sidebar {
                 display: none;
             }
+
+            .nat-visual {
+                flex-direction: column;
+            }
+
+            .nat-arrow {
+                transform: rotate(90deg);
+            }
         }
     </style>
 </head>
@@ -402,7 +451,7 @@
     <div class="container">
         <nav class="top-nav">
             <a href="../index.html" class="back-link">← Back to Roadmap</a>
-            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">Module 06</span>
+            <span style="font-family: var(--font-code); color: var(--text-muted); font-size: 0.8rem;">Module 08</span>
         </nav>
 
         <header>
@@ -421,19 +470,19 @@
                 <div class="toc">
                     <h4>On this page</h4>
                     <a href="#router">1. What is a Router?</a>
-                    <a href="#gateway">2. The Default Gateway</a>
-                    <a href="#table">3. The Routing Table</a>
-                    <a href="#types">4. Static vs Dynamic</a>
-                    <a href="#nat">5. Understanding NAT</a>
+                    <a href="#decision">2. The Decision Engine</a>
+                    <a href="#gateway">3. The Default Gateway</a>
+                    <a href="#table">4. The Routing Table</a>
+                    <a href="#nat">5. NAT & PAT</a>
+                    <a href="#commands">6. Real World Commands</a>
                     <a href="#recap">📌 Module Recap</a>
                 </div>
             </aside>
 
             <main>
-                <!-- 1. WHAT IS A ROUTER? -->
                 <section id="router">
                     <h2>1. What is a Router?</h2>
-                    <a href="/sim/routing.html" class="btn-sim">Launch Routing Sim</a>
+                    <a href="../sim/routing.html" class="btn-sim">Launch Routing Sim</a>
 
                     <p>A router is a Layer 3 (Network) device that connects two or more different networks. It acts as
                         the "Traffic Controller" of the internet, reading IP addresses to decide where to send a packet
@@ -448,9 +497,32 @@
                     </div>
                 </section>
 
-                <!-- 2. DEFAULT GATEWAY -->
+                <section id="decision">
+                    <h2>2. The Router Decision Engine</h2>
+                    <p>When a router receives a packet, it runs through a strict logic loop to decide what to do. It happens in milliseconds.</p>
+
+                    <div class="decision-engine">
+                        <div class="decision-step">
+                            <span class="step-num">Step 1: Ingress</span>
+                            <div class="step-logic">Packet arrives from Source: 192.168.1.5 → Dest: 8.8.8.8</div>
+                        </div>
+                        <div class="decision-step">
+                            <span class="step-num">Step 2: Local Check</span>
+                            <div class="step-logic">Is 8.8.8.8 in a directly connected network? ❌ No.</div>
+                        </div>
+                        <div class="decision-step active">
+                            <span class="step-num">Step 3: Table Lookup</span>
+                            <div class="step-logic">Scan Routing Table for best match...<br>Match Found: 0.0.0.0/0 → via 192.168.1.1</div>
+                        </div>
+                        <div class="decision-step">
+                            <span class="step-num">Step 4: Forward (Egress)</span>
+                            <div class="step-logic">Encapsulate and send to Next-Hop: 192.168.1.1</div>
+                        </div>
+                    </div>
+                </section>
+
                 <section id="gateway">
-                    <h2>2. The Default Gateway</h2>
+                    <h2>3. The Default Gateway</h2>
                     <p>Think of the Default Gateway as the <strong>Exit Door</strong> of your network. If your computer
                         wants to send data to an IP that is not on your local subnet, it sends it to the Default
                         Gateway.</p>
@@ -473,100 +545,96 @@
                     </div>
                 </section>
 
-                <!-- 3. ROUTING TABLE -->
                 <section id="table">
-                    <h2>3. The Routing Table</h2>
-                    <p>Every router (and even your PC) maintains a routing table—a map of where to send data based on
-                        the destination IP address.</p>
+                    <h2>4. The Routing Table</h2>
+                    <p>Every router maintains a routing table—a map of where to send data based on the destination IP address.</p>
+
+                    <h3>The "Longest Prefix Match" Rule</h3>
+                    <p>If a packet matches multiple routes in the table, the router <strong>always picks the most specific one</strong> (the one with the longest subnet mask).</p>
 
                     <div class="terminal">
-                        <div class="terminal-header"><span class="dot red"></span><span class="dot yellow"></span><span
-                                class="dot green"></span></div>
-                        <span class="cmd">root@kali:~#</span> route -n<br>
-                        Destination Gateway Genmask Flags Iface<br>
-                        0.0.0.0 192.168.1.1 0.0.0.0 UG eth0<br>
-                        192.168.1.0 0.0.0.0 255.255.255.0 U eth0
+                        <span class="comment"># Example Routing Table</span><br>
+                        Route A: 10.0.0.0/8<br>
+                        Route B: 10.1.0.0/16<br>
+                        Route C: 10.1.1.0/24<br><br>
+                        <span class="cmd">Packet Destination: 10.1.1.5</span><br>
+                        Result: <strong>Route C is chosen</strong> because /24 is more specific than /16 or /8.
                     </div>
 
-                    <p>The entry <code>0.0.0.0</code> is the <strong>Default Route</strong>. It basically says: "If the
-                        destination isn't local, send it to the gateway."</p>
+                    <h3>The Default Route (0.0.0.0/0)</h3>
+                    <p>This is the "Gateway of Last Resort." If a packet does not match any specific route in the table, it is sent here. This usually points to the ISP.</p>
                 </section>
 
-                <!-- 4. STATIC VS DYNAMIC -->
-                <section id="types">
-                    <h2>4. Static vs Dynamic Routing</h2>
-                    <p>How do routing tables get populated? There are two main methods:</p>
-
-                    <ul style="padding-left: 20px; color: var(--text-muted);">
-                        <li><strong>Static Routing:</strong> An administrator manually types the routes. Secure and
-                            simple, but doesn't scale for the whole internet.</li>
-                        <li><strong>Dynamic Routing:</strong> Routers talk to each other using protocols (like OSPF,
-                            BGP, or RIP) to automatically find the fastest paths.</li>
-                    </ul>
-
-                    <div class="security-check" style="border-color: var(--purple);">
-                        <div class="sc-content">
-                            <h4 style="color: var(--purple);">⚠️ BGP Hijacking</h4>
-                            <p>The entire internet runs on BGP (Border Gateway Protocol). If a malicious entity
-                                announces fake routes, they can "hijack" traffic meant for services like Google,
-                                redirecting it to their own servers.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 5. NAT -->
                 <section id="nat">
-                    <h2>5. Understanding NAT</h2>
-                    <a href="/sim/nat.html" class="btn-sim">Launch NAT Visualizer</a>
-                    <p>Network Address Translation (NAT) allows thousands of devices on a private network (like
-                        192.168.x.x) to share a single public IP address provided by an ISP.</p>
+                    <h2>5. Understanding NAT & PAT</h2>
+                    <a href="../sim/nat.html" class="btn-sim">Launch NAT Visualizer</a>
+                    
+                    <p><strong>NAT (Network Address Translation)</strong> allows private networks to talk to the public internet. However, most modern networks use <strong>PAT (Port Address Translation)</strong>, which maps multiple private devices to a single public IP by using unique source ports.</p>
 
                     <div class="nat-visual">
                         <div class="nat-zone">
-                            <span class="stat-val">192.168.1.5</span>
-                            <span class="zone-label">Private IP (Internal)</span>
+                            <span class="stat-val">192.168.1.5<br><span style="color:var(--accent)">:53124</span></span>
+                            <span class="zone-label">Internal (Private)</span>
                         </div>
-                        <div class="nat-arrow">⟶ [NAT GATEWAY] ⟶</div>
+                        <div class="nat-arrow">⟶ PAT ⟶</div>
                         <div class="nat-zone">
-                            <span class="stat-val" style="color: var(--purple);">203.0.113.42</span>
-                            <span class="zone-label">Public IP (External)</span>
+                            <span class="stat-val" style="color: var(--purple);">203.0.113.42<br><span style="color:var(--accent)">:40001</span></span>
+                            <span class="zone-label">External (Public)</span>
+                        </div>
+                        <div class="nat-arrow">⟶ Internet ⟶</div>
+                        <div class="nat-zone">
+                            <span class="stat-val">142.250.190.46<br>:443</span>
+                            <span class="zone-label">Google Server</span>
                         </div>
                     </div>
 
                     <div class="hackers-note">
-                        <h4>💀 Attacker Perspective: The NAT Shield</h4>
-                        <p>NAT acts as a basic one-way firewall. It's easy for internal devices to connect "out," but
-                            very hard for an internet attacker to connect "in" unless <strong>Port Forwarding</strong>
-                            is specifically configured.</p>
+                        <h4>💀 Attacker Perspective</h4>
+                        <p>NAT acts as a natural firewall. It is easy for internal devices to connect "out," but very hard for an attacker to connect "in" unless <strong>Port Forwarding</strong> is configured.</p>
                     </div>
                 </section>
 
-                <!-- RECAP -->
+                <section id="commands">
+                    <h2>6. Real World Commands</h2>
+                    <p>Use these tools to map the network path.</p>
+
+                    <h3>Linux</h3>
+                    <div class="terminal">
+                        <span class="comment"># View Routing Table</span><br>
+                        <span class="cmd">root@kali:~#</span> ip route<br>
+                        default via 192.168.1.1 dev eth0<br><br>
+                        <span class="comment"># Trace the path to Google (Shows every router hop)</span><br>
+                        <span class="cmd">root@kali:~#</span> traceroute 8.8.8.8
+                    </div>
+
+                    <h3>Windows</h3>
+                    <div class="terminal">
+                        <span class="comment"># View Routing Table</span><br>
+                        <span class="cmd">C:\></span> route print<br><br>
+                        <span class="comment"># Trace path</span><br>
+                        <span class="cmd">C:\></span> tracert 8.8.8.8
+                    </div>
+                </section>
+
                 <section id="recap" style="border-bottom: none;">
                     <div class="recap-box"
                         style="background: var(--bg-card); padding: 30px; border-radius: var(--radius); border: 1px solid var(--border);">
                         <h3>📌 Module Recap</h3>
                         <ul style="padding-left: 20px;">
-                            <li style="margin-bottom: 10px;"><strong>Routers</strong> are the traffic directors of the
-                                internet (Layer 3).</li>
-                            <li style="margin-bottom: 10px;">The <strong>Default Gateway</strong> is your route to the
-                                internet.</li>
-                            <li style="margin-bottom: 10px;"><strong>Routing Tables</strong> map IP destinations to
-                                physical interfaces.</li>
-                            <li style="margin-bottom: 10px;"><strong>NAT</strong> saves IPv4 space by translating
-                                private IPs to one public IP.</li>
+                            <li style="margin-bottom: 10px;"><strong>Routers</strong> make decisions based on IP addresses using the Routing Table.</li>
+                            <li style="margin-bottom: 10px;"><strong>Longest Prefix Match</strong> ensures the most specific path is always chosen.</li>
+                            <li style="margin-bottom: 10px;"><strong>PAT</strong> allows an entire office to share one Public IP by using unique ports.</li>
+                            <li style="margin-bottom: 10px;"><strong>Traceroute</strong> allows you to see every router jump between you and the destination.</li>
                         </ul>
                     </div>
                 </section>
 
-                <!-- FOOTER NAV -->
                 <div class="module-footer">
-                    <a href="06-dns.html" class="back-link">← Previous Module</a>
+                    <a href="ports.html" class="back-link">← Previous Module</a>
                     <div>
                         <div
                             style="text-align: right; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted);">
                             Next: Network Devices
-
                         </div>
                         <a href="08-devices.html" class="btn-next">Next Module →</a>
                     </div>
@@ -603,7 +671,7 @@
 
         // Progress Tracking
         window.onload = function () {
-            const MODULE_ID = 5; // Corresponds to routing module
+            const MODULE_ID = 8; // Corresponds to routing module
             let savedProgress = JSON.parse(localStorage.getItem('voidNetProgress')) || [];
             if (!savedProgress.includes(MODULE_ID)) {
                 savedProgress.push(MODULE_ID);

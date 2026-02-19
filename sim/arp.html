@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | ARP Visualizer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* Unicast / Success */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --purple: #8b5cf6; 
+            --danger: #ef4444; /* Drop */
+            --info: #0ea5e9;
+            --warning: #f59e0b; /* Broadcast */
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--warning); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--warning); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--warning); background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--warning); border-color: var(--warning); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .arp-cache-ui {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .arp-cache-title {
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--info);
+            margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); padding-bottom: 5px;
+        }
+        .arp-table { width: 100%; font-family: var(--font-code); font-size: 0.8rem; text-align: left; border-collapse: collapse; }
+        .arp-table th { color: var(--text-muted); font-weight: normal; padding-bottom: 5px; }
+        .arp-table td { color: var(--text-main); padding: 4px 0; }
+        .arp-table tr.new-entry { color: var(--accent); font-weight: bold; animation: flashGreen 2s; }
+
+        @keyframes flashGreen { 0% { background: rgba(34,197,94,0.3); } 100% { background: transparent; } }
+
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--warning); border: 1px solid var(--warning);
+            color: #000; padding: 12px; border-radius: 4px; font-weight: bold;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.95rem; transition: 0.2s;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); transform: translateY(-1px); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-panel); color: var(--text-muted); border-color: var(--border); box-shadow: none; transform: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px; border-radius: 4px; margin-top: 10px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.1);
+        }
+
+        /* Top Bar Legend */
+        .legend-bar {
+            position: absolute; top: 15px; right: 15px; background: var(--bg-panel); border: 1px solid var(--border);
+            padding: 8px 15px; border-radius: 6px; font-size: 0.8rem; display: flex; gap: 15px; z-index: 20; color: var(--text-muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 3; fill: none; transition: all 0.3s; }
+
+        /* Nodes */
+        .node {
+            position: absolute;
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 12px; text-align: center; width: 140px; z-index: 2;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-code); font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+        .node-icon { font-size: 2.2rem; margin-bottom: 5px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; margin-bottom: 8px; display: block; color: var(--text-main); }
+        
+        .node-stat { display: flex; flex-direction: column; text-align: left; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 4px; margin-bottom: 4px; font-size: 0.7rem; border-left: 2px solid; }
+        .ns-ip { border-color: var(--info); }
+        .ns-mac { border-color: var(--purple); }
+        .ns-label { color: var(--text-muted); font-size: 0.6rem; text-transform: uppercase; }
+
+        /* Topology Positioning (Fixed Bug) */
+        #node-pc1 { left: 10%; top: 50%; transform: translateY(-50%); border-color: var(--info); }
+        #node-sw { left: 45%; top: 50%; transform: translateY(-50%); border-width: 3px; }
+        #node-pc2 { right: 10%; top: 25%; transform: translateY(-50%); border-color: var(--accent); }
+        #node-pc3 { right: 10%; top: 75%; transform: translateY(-50%); border-color: var(--border); }
+
+        /* Active animations carefully scoped so they do not break translateY positioning */
+        .node.active-req { box-shadow: 0 0 20px rgba(255,255,255,0.2); transform: translateY(-50%) scale(1.05) !important; }
+
+        /* Animated Packet */
+        .packet {
+            position: absolute; padding: 6px 12px; background: var(--warning); z-index: 10;
+            border-radius: 4px; box-shadow: 0 0 15px var(--warning); color: #000;
+            transform: translate(-50%, -50%); opacity: 0; font-size: 0.8rem; font-weight: bold; font-family: var(--font-code);
+            white-space: nowrap; pointer-events: none;
+        }
+        
+        .drop-x {
+            position: absolute; color: var(--danger); font-weight: bold; font-size: 2.5rem;
+            transform: translate(-50%, -50%); z-index: 11; display: none; text-shadow: 0 0 15px rgba(239, 68, 68, 0.8);
+        }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
+        }
+        .console-header {
+            padding: 8px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px; align-items: center;
+        }
+        .console-output {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.85rem; line-height: 1.6;
+            min-height: 0;
+        }
+        .log-entry { margin-bottom: 6px; display: flex; gap: 10px; }
+        .log-time { color: var(--text-muted); white-space: nowrap; }
+        .log-msg { flex: 1; }
+        
+        .c-req { color: var(--warning); }
+        .c-rep { color: var(--accent); }
+        .c-drop { color: var(--danger); }
+        .c-sys { color: var(--text-muted); font-style: italic; }
+        .c-mac { color: var(--purple); font-weight: bold; }
+        .c-ip { color: var(--info); font-weight: bold; }
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>
+            ARP Protocol Visualizer
+        </div>
+        <a href="../modules/05-mac-arp.html" class="btn-back">← Back to Module</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-title">Mission: MAC Discovery</div>
+            <p class="mission-desc">PC1 wants to talk to PC2 (192.168.1.20). It knows the IP, but it needs the hardware MAC address to build the ethernet frame.</p>
+
+            <div class="arp-cache-ui">
+                <div class="arp-cache-title">PC1 Local ARP Cache</div>
+                <table class="arp-table" id="arp-table">
+                    <thead>
+                        <tr><th>IP Address</th><th>MAC Address</th></tr>
+                    </thead>
+                    <tbody id="arp-tbody">
+                        <tr><td colspan="2" style="text-align: center; color: var(--text-muted); font-style: italic;">Cache is Empty</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Check Cache (Miss)
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Send ARP Broadcast
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Receive Unicast Reply
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <button class="btn-action" id="btn-start" onclick="startARP()">
+                    ▶ Start ARP Process
+                </button>
+                <button class="btn-reset" onclick="resetSim()">
+                    Reset Environment
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                
+                <div class="legend-bar">
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--warning);"></div> Broadcast</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--accent);"></div> Unicast</div>
+                </div>
+
+                <svg id="svg-lines"></svg>
+                <div class="drop-x" id="drop-x">✖</div>
+
+                <div class="node" id="node-pc1">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">PC 1 (Requester)</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span><span>192.168.1.10</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span><span>AA:AA:AA:AA</span>
+                    </div>
+                </div>
+
+                <div class="node" id="node-sw">
+                    <span class="node-icon">🖧</span>
+                    <span class="node-name">Central Switch</span>
+                    <span style="font-family: var(--font-code); font-size: 0.7rem; color: var(--text-muted);">Layer 2 Forwarding</span>
+                </div>
+
+                <div class="node" id="node-pc2">
+                    <span class="node-icon">🖥️</span>
+                    <span class="node-name">PC 2 (Target)</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span><span>192.168.1.20</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span><span>BB:BB:BB:BB</span>
+                    </div>
+                </div>
+
+                <div class="node" id="node-pc3">
+                    <span class="node-icon">🖥️</span>
+                    <span class="node-name">PC 3 (Bystander)</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span><span>192.168.1.30</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span><span>CC:CC:CC:CC</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <div style="width:10px; height:10px; background:var(--warning); border-radius:50%;"></div>
+                    <span>Network Packet Monitor</span>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span class="log-msg c-sys">Network initialized. ARP tables are empty. Speed adjusted for observation.</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const dropX = document.getElementById('drop-x');
+        const consoleEl = document.getElementById('console');
+        const btnStart = document.getElementById('btn-start');
+        const arpTbody = document.getElementById('arp-tbody');
+
+        const nodes = {
+            pc1: document.getElementById('node-pc1'),
+            sw:  document.getElementById('node-sw'),
+            pc2: document.getElementById('node-pc2'),
+            pc3: document.getElementById('node-pc3')
+        };
+
+        let isAnimating = false;
+
+        // --- Core Functions ---
+        function log(msg, sourceClass = 'c-sys') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-msg ${sourceClass}">${msg}</span>`;
+            consoleEl.appendChild(div);
+            requestAnimationFrame(() => { consoleEl.scrollTop = consoleEl.scrollHeight; });
+        }
+
+        function completeTask(taskId) {
+            document.getElementById(`task-${taskId}`).classList.add('completed');
+        }
+
+        function toggleActive(nodeId, state) {
+            if(state) nodes[nodeId].classList.add('active-req');
+            else nodes[nodeId].classList.remove('active-req');
+        }
+
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            // Match internal coordinate system to physical dimensions
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
+            
+            const draw = (el1, el2) => {
+                const p1 = getCenter(el1);
+                const p2 = getCenter(el2);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
+            };
+            
+            draw(nodes.pc1, nodes.sw);
+            draw(nodes.sw, nodes.pc2);
+            draw(nodes.sw, nodes.pc3);
+        }
+
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        // Factory to create temporary packets for parallel animations
+        function createAndMovePacket(fromNodeId, toNodeId, duration, text, colorVar) {
+            return new Promise(resolve => {
+                const start = getCenter(nodes[fromNodeId]);
+                const end = getCenter(nodes[toNodeId]);
+                
+                const pkt = document.createElement('div');
+                pkt.className = 'packet';
+                pkt.innerText = text;
+                pkt.style.background = `var(--${colorVar})`;
+                pkt.style.boxShadow = `0 0 15px var(--${colorVar})`;
+                
+                pkt.style.left = start.x + 'px';
+                pkt.style.top = start.y + 'px';
+                topo.appendChild(pkt);
+                
+                // Force reflow
+                pkt.offsetHeight; 
+                pkt.style.opacity = 1;
+
+                pkt.style.transition = `left ${duration}ms linear, top ${duration}ms linear`;
+                pkt.style.left = end.x + 'px';
+                pkt.style.top = end.y + 'px';
+
+                setTimeout(() => {
+                    pkt.style.opacity = 0;
+                    setTimeout(() => pkt.remove(), 300); // cleanup
+                    resolve();
+                }, duration);
+            });
+        }
+
+        // --- Scenario Logic ---
+        async function startARP() {
+            if (isAnimating) return;
+            isAnimating = true;
+            btnStart.disabled = true;
+
+            // Step 1: Check Cache
+            log(`------------------------------------------------`, 'c-sys');
+            log(`PC1 needs to send data to <span class="c-ip">192.168.1.20</span>.`);
+            log(`PC1 checks its ARP cache... MISS.`, 'c-req');
+            completeTask(1);
+            
+            await new Promise(r => setTimeout(r, 1500)); // Slowed down
+
+            // Step 2: Broadcast to Switch
+            log(`PC1 builds an ARP Request. Dest MAC: <span class="c-mac">FF:FF:FF:FF:FF:FF</span> (Broadcast)`, 'c-req');
+            toggleActive('pc1', true);
+            
+            // Move packet slowly (1.5 seconds)
+            await createAndMovePacket('pc1', 'sw', 1500, 'Who has 192.168.1.20?', 'warning');
+            toggleActive('pc1', false);
+            toggleActive('sw', true);
+
+            // Step 3: Switch Floods
+            log(`Switch receives broadcast frame. Flooding to all ports (except origin).`, 'c-sys');
+            await new Promise(r => setTimeout(r, 1000)); // Pause at switch
+            
+            await Promise.all([
+                createAndMovePacket('sw', 'pc2', 1500, 'Who has 192.168.1.20?', 'warning'),
+                createAndMovePacket('sw', 'pc3', 1500, 'Who has 192.168.1.20?', 'warning')
+            ]);
+            
+            toggleActive('sw', false);
+            toggleActive('pc2', true);
+            toggleActive('pc3', true);
+            completeTask(2);
+
+            // Step 4: PC3 Drops, PC2 Processes
+            const pc3Center = getCenter(nodes.pc3);
+            dropX.style.left = pc3Center.x + 'px';
+            dropX.style.top = pc3Center.y + 'px';
+            dropX.style.display = 'block';
+
+            log(`PC3 checks target IP. "I am 192.168.1.30. This is not for me." -> DROPS packet.`, 'c-drop');
+            log(`PC2 checks target IP. "I am 192.168.1.20. This is for me!" -> PROCESSES packet.`, 'c-rep');
+            
+            // Give user time to read drop log
+            await new Promise(r => setTimeout(r, 2500)); 
+            dropX.style.display = 'none';
+            toggleActive('pc3', false);
+
+            // Step 5: PC2 Unicast Reply
+            log(`PC2 builds ARP Reply. Dest MAC: <span class="c-mac">AA:AA:AA:AA</span> (Unicast).`, 'c-rep');
+            await createAndMovePacket('pc2', 'sw', 1500, 'I am BB:BB:BB:BB', 'accent');
+            toggleActive('pc2', false);
+            toggleActive('sw', true);
+
+            log(`Switch forwards unicast frame directly to PC1.`, 'c-sys');
+            await createAndMovePacket('sw', 'pc1', 1500, 'I am BB:BB:BB:BB', 'accent');
+            toggleActive('sw', false);
+            toggleActive('pc1', true);
+
+            // Step 6: Update Cache
+            log(`PC1 receives reply. Hardware address learned.`, 'c-rep');
+            arpTbody.innerHTML = `<tr class="new-entry"><td>192.168.1.20</td><td>BB:BB:BB:BB</td></tr>`;
+            log(`PC1 ARP Cache updated. Communication can now begin.`, 'c-rep');
+            
+            setTimeout(() => toggleActive('pc1', false), 1500);
+            completeTask(3);
+
+            btnStart.innerText = "Simulation Complete";
+            btnStart.style.background = "var(--bg-panel)";
+            btnStart.style.borderColor = "var(--border)";
+            btnStart.style.color = "var(--text-muted)";
+        }
+
+        function resetSim() {
+            isAnimating = false;
+            
+            // Reset UI
+            arpTbody.innerHTML = `<tr><td colspan="2" style="text-align: center; color: var(--text-muted); font-style: italic;">Cache is Empty</td></tr>`;
+            dropX.style.display = 'none';
+            
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active-req'));
+            document.querySelectorAll('.task-item').forEach(t => t.classList.remove('completed'));
+            
+            consoleEl.innerHTML = `<div class="log-entry"><span class="log-time">[SYS]</span><span class="log-msg c-sys">Environment reset. ARP tables cleared.</span></div>`;
+            
+            btnStart.innerText = "▶ Start ARP Process";
+            btnStart.style.background = "var(--warning)";
+            btnStart.style.borderColor = "var(--warning)";
+            btnStart.style.color = "#000";
+            btnStart.disabled = false;
+        }
+
+    </script>
+</body>
+</html>

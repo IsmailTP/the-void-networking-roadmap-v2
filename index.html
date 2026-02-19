@@ -1,3 +1,5 @@
+<!-- START OF FILE index.html -->
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,20 +7,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- SEO METADATA -->
-    <meta name="description" content="The Void Networking Roadmap – A structured 12-phase cybersecurity learning path.">
-    <meta name="keywords"
-        content="networking roadmap, cybersecurity, OSI model, subnetting, network attacks, blue team, red team, ctf">
-    <meta name="author" content="The Void">
+    <meta name="description" content="The Void Networking Roadmap – A structured 12-phase cybersecurity learning path curated by Ismail TP.">
+    <meta name="keywords" content="networking roadmap, cybersecurity, Ismail TP, OSI model, subnetting, network attacks, blue team, red team, ctf">
+    <meta name="author" content="Ismail TP">
 
     <title>The Void | Network Security Roadmap</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
 
     <style>
         /* --- CSS VARIABLES & RESET --- */
@@ -73,10 +70,7 @@
             list-style: none;
         }
 
-        h1,
-        h2,
-        h3,
-        h4 {
+        h1, h2, h3, h4 {
             font-family: var(--font-head);
         }
 
@@ -94,26 +88,10 @@
             letter-spacing: 0.5px;
         }
 
-        .badge-beginner {
-            background: rgba(34, 197, 94, 0.15);
-            color: var(--accent);
-        }
-
-        .badge-inter {
-            background: rgba(245, 158, 11, 0.15);
-            color: var(--warning);
-        }
-
-        .badge-adv {
-            background: rgba(239, 68, 68, 0.15);
-            color: var(--danger);
-        }
-
-        .badge-lab {
-            background: rgba(139, 92, 246, 0.15);
-            color: var(--purple);
-            border: 1px solid var(--purple);
-        }
+        .badge-beginner { background: rgba(34, 197, 94, 0.15); color: var(--accent); }
+        .badge-inter { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .badge-adv { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .badge-lab { background: rgba(139, 92, 246, 0.15); color: var(--purple); border: 1px solid var(--purple); }
 
         .container {
             max-width: 1200px;
@@ -156,6 +134,16 @@
             color: var(--text-muted);
             max-width: 600px;
             margin: 0 auto 40px;
+        }
+
+        .author-link {
+            color: var(--text-main);
+            border-bottom: 1px dashed var(--accent);
+            transition: all 0.3s;
+        }
+        .author-link:hover {
+            color: var(--accent);
+            border-bottom-style: solid;
         }
 
         /* --- POSITIONING SECTION --- */
@@ -476,17 +464,9 @@
         }
 
         @keyframes pop {
-            0% {
-                transform: scale(0.8);
-            }
-
-            50% {
-                transform: scale(1.2);
-            }
-
-            100% {
-                transform: scale(1);
-            }
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
         }
 
         .card-progress-toggle svg {
@@ -561,15 +541,27 @@
         .footer-col h4 {
             color: var(--text-main);
             margin-bottom: 20px;
+            font-size: 1.1rem;
         }
 
         .footer-col a {
             color: var(--text-muted);
             font-size: 0.9rem;
+            transition: color 0.2s;
         }
 
         .footer-col a:hover {
             color: var(--accent);
+        }
+
+        .social-links li {
+            margin-bottom: 10px;
+        }
+
+        .social-icon-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         @media (max-width: 768px) {
@@ -590,7 +582,9 @@
         <div class="container">
             <span class="hero-tagline">12-Phase Security Masterclass</span>
             <h1>The Void<br><span>Networking Roadmap</span></h1>
-            <p class="subtitle">A 12-phase technical journey from binary foundations to adversarial traffic analysis.
+            <p class="subtitle">
+                A 12-phase technical journey from binary foundations to adversarial traffic analysis.<br>
+                Curated by <a href="https://ismailtp.github.io/Ismail-Portfolio/" target="_blank" class="author-link">Ismail TP</a> | Cybersecurity Researcher
             </p>
         </div>
     </header>
@@ -620,7 +614,6 @@
         </section>
     </div>
 
-    <!-- STICKY NAV -->
     <nav class="roadmap-nav">
         <div class="nav-top-row">
             <div class="nav-links">
@@ -641,7 +634,6 @@
 
     <main class="container">
 
-        <!-- GROUP 1: PHASES 1-3 (BASICS & IP) -->
         <section id="phase1" class="phase-section">
             <div class="phase-header">
                 <div class="phase-number">01</div>
@@ -714,7 +706,6 @@
             </div>
         </section>
 
-        <!-- GROUP 2: PHASES 4-6 (LOCAL & DNS) -->
         <section id="phase4" class="phase-section">
             <div class="phase-header">
                 <div class="phase-number">04-06</div>
@@ -745,49 +736,18 @@
                     <div class="card-meta"><span class="badge badge-inter">Protocols</span></div>
                 </a>
 
-                <div class="protocol-table-container">
-                    <h3>🔹 Phase 5: Common Ports & Services</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Service</th>
-                                <th>Port</th>
-                                <th>Risk Context</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>SSH</td>
-                                <td>22</td>
-                                <td>Remote Management (Encryption)</td>
-                            </tr>
-                            <tr>
-                                <td>DNS</td>
-                                <td>53</td>
-                                <td>Name resolution (UDP/53)</td>
-                            </tr>
-                            <tr>
-                                <td>HTTP/S</td>
-                                <td>80/443</td>
-                                <td>Web traffic (Encryption check)</td>
-                            </tr>
-                            <tr>
-                                <td>SMB</td>
-                                <td>445</td>
-                                <td>File sharing (High risk/Lateral move)</td>
-                            </tr>
-                            <tr>
-                                <td>RDP</td>
-                                <td>3389</td>
-                                <td>Remote Desktop (Brute force target)</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <a href="modules/ports.html" class="topic-card">
+                    <div class="card-progress-toggle" onclick="toggleComplete(this, event)"><svg viewBox="0 0 24 24">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg></div>
+                    <div class="card-icon">🔌</div>
+                    <h3>Common Ports</h3>
+                    <p>Well-known ports, ephemeral ports, and how services bind to sockets on the transport layer.</p>
+                    <div class="card-meta"><span class="badge badge-beginner">Transport Layer</span></div>
+                </a>
             </div>
         </section>
 
-        <!-- GROUP 3: PHASES 7-9 (FLOW & LINUX) -->
         <section id="phase7" class="phase-section">
             <div class="phase-header">
                 <div class="phase-number">07-09</div>
@@ -830,7 +790,6 @@
             </div>
         </section>
 
-        <!-- GROUP 4: PHASES 10-12 (ANALYSIS & SECURITY) -->
         <section id="phase10" class="phase-section">
             <div class="phase-header">
                 <div class="phase-number">10-12</div>
@@ -878,9 +837,20 @@
     <footer>
         <div class="footer-grid">
             <div class="footer-col">
-                <h4>The Void</h4>
-                <p style="color:var(--text-muted); font-size:0.9rem;">The standard for cybersecurity infrastructure
-                    training.</p>
+                <h4>About the Author</h4>
+                <p style="color:var(--text-muted); font-size:0.9rem;">
+                    <strong>Ismail TP</strong><br>
+                    Cybersecurity Researcher & Student.<br><br>
+                    Curating high-quality resources to break down complex security infrastructure concepts.
+                </p>
+            </div>
+            <div class="footer-col">
+                <h4>Connect</h4>
+                <ul class="social-links">
+                    <li><a href="https://github.com/IsmailTP" target="_blank" class="social-icon-link">GitHub ↗</a></li>
+                    <li><a href="https://www.linkedin.com/in/ismail-tp" target="_blank" class="social-icon-link">LinkedIn ↗</a></li>
+                    <li><a href="https://ismailtp.github.io/Ismail-Portfolio/" target="_blank" class="social-icon-link">Portfolio ↗</a></li>
+                </ul>
             </div>
             <div class="footer-col">
                 <h4>Priority Mastery</h4>
@@ -891,22 +861,11 @@
                 </ul>
             </div>
             <div class="footer-col">
-                <h4>Resources</h4>
-                <ul>
-                    <li><a href="#">PDF Guide</a></li>
-                    <li><a href="#">Nmap Cheat Sheet</a></li>
-                </ul>
+                <h4>The Void</h4>
+                <p style="color:var(--text-muted); font-size:0.8rem;">
+                    &copy; 2026 Ismail TP.<br>Structured Learning Path.
+                </p>
             </div>
-            <div class="footer-col">
-                <h4>Community</h4>
-                <ul>
-                    <li><a href="#">Discord</a></li>
-                    <li><a href="#">GitHub</a></li>
-                </ul>
-            </div>
-        </div>
-        <div style="text-align:center; margin-top:50px; color:var(--text-muted); font-size:0.8rem;">
-            &copy; 2026 The Void. Structured Learning Path.
         </div>
     </footer>
 

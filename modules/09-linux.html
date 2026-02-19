@@ -5,16 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- SEO METADATA -->
     <meta name="description"
         content="Master essential Linux networking commands: ip, ping, ss, nmap, and tcpdump. Learn how to diagnose connectivity issues and analyze traffic.">
     <meta name="keywords"
         content="Linux Networking, ip command, ping, traceroute, nmap basics, tcpdump, cybersecurity networking, linux troubleshooting">
     <meta name="author" content="The Void">
 
-    <title>The Void | Linux Networking</title>
+    <title>The Void | Module 09 - Linux Networking</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -202,6 +200,12 @@
             scroll-margin-top: 100px;
             border-bottom: 1px solid var(--border);
             padding-bottom: 15px;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            margin: 30px 0 15px;
+            color: var(--text-main);
         }
 
         .section-block {
@@ -412,7 +416,6 @@
             </aside>
 
             <main>
-                <!-- 1. INTERFACES -->
                 <section id="interfaces" class="section-block">
                     <h2>1. Understanding Network Interfaces</h2>
                     <p>Before you can attack or defend a network, you need to know who <em>you</em> are on that network. Every device has network interfaces (virtual or physical cards).</p>
@@ -450,7 +453,6 @@
                     </div>
                 </section>
 
-                <!-- 2. ROUTING -->
                 <section id="routing" class="section-block">
                     <h2>2. IP Address & Routing</h2>
                     <p>Having an IP is useless if your computer doesn't know where to send traffic. The <strong>Routing Table</strong> is the map your computer follows.</p>
@@ -466,18 +468,17 @@
                         <li><strong>192.168.1.0/24:</strong> This says "computers with these IPs are right next to me (Local LAN)."</li>
                     </ul>
 
-                    <a href="/sim/ip_config.html" class="btn-sim">Launch IP Config Simulator</a>
-
-                    <div class="quick-check">
-                        <h4 style="margin-bottom:10px; color: var(--accent);">✅ Quick Check</h4>
-                        <ul class="simple-list" style="margin-bottom:0;">
-                            <li>What command shows the routing table? (Answer: <code>ip route</code> or <code>route -n</code>)</li>
-                            <li>If the "default" line is missing, can you reach the internet? (Answer: No)</li>
-                        </ul>
+                    <h3>Checking ARP (Layer 2)</h3>
+                    <p>Routing happens at Layer 3, but delivery happens at Layer 2 (MAC). Use <code>ip neigh</code> to see the MAC addresses of devices you are currently talking to.</p>
+                    <div class="console-block">
+                        <span class="console-cmd">ip neigh</span>
+                        <span class="console-out">192.168.1.1 dev eth0 lladdr 00:11:22:33:44:55 REACHABLE
+192.168.1.105 dev eth0 lladdr aa:bb:cc:dd:ee:ff STALE</span>
                     </div>
+
+                    <a href="../sim/ip_config.html" class="btn-sim">Launch IP Config Simulator</a>
                 </section>
 
-                <!-- 3. CONNECTIVITY -->
                 <section id="ping" class="section-block">
                     <h2>3. Checking Connectivity (Ping)</h2>
                     <p>The "Hello World" of networking. Ping sends an ICMP Echo Request. If the other computer is alive and willing, it sends a Reply.</p>
@@ -497,14 +498,8 @@
                             <li><strong>Ping google.com:</strong> Is my DNS working?</li>
                         </ul>
                     </div>
-
-                    <div class="security-mindset">
-                        <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
-                        <p style="margin-bottom:0; font-size:0.9rem;">Firewalls often block ICMP (Ping) to hide servers. Just because a server doesn't ping, doesn't mean it's offline.</p>
-                    </div>
                 </section>
 
-                <!-- 4. DNS -->
                 <section id="dns" class="section-block">
                     <h2>4. DNS Investigation</h2>
                     <p>Computers speak numbers (IPs); humans speak names (google.com). Tools like <code>nslookup</code> and <code>dig</code> ask the DNS server for the IP address.</p>
@@ -515,21 +510,13 @@
 google.com.     183     IN      A       142.250.190.46</span>
                     </div>
 
-                    <p><strong>Common Record Types:</strong></p>
-                    <ul class="simple-list">
-                        <li><strong>A Record:</strong> The IPv4 address.</li>
-                        <li><strong>MX Record:</strong> The Mail server (where emails go).</li>
-                        <li><strong>AAAA Record:</strong> The IPv6 address.</li>
-                    </ul>
-
                     <p>During a security assessment, checking DNS records (Reconnaissance) is often the very first step to map out a target's infrastructure.</p>
                 </section>
 
-                <!-- 5. PORTS -->
                 <section id="ports" class="section-block">
                     <h2>5. Port & Connection Analysis</h2>
                     <p>If the IP is the house address, ports are the doors. You need to know which doors are open and what services are listening.</p>
-                    <p>Use <code>ss</code> (Socket Statistics) or the legacy <code>netstat</code>.</p>
+                    <p>Use <code>ss</code> (Socket Statistics) to inspect the network stack.</p>
 
                     <div class="console-block">
                         <span class="console-cmd">ss -tuln</span>
@@ -549,13 +536,23 @@ tcp    LISTEN  0.0.0.0:22        (SSH)</span>
                             </p>
                         </div>
                         <div class="info-card">
-                            <h4>Why it matters</h4>
-                            <p style="margin-bottom:0; font-size:0.9rem;">If you see a port listening that you didn't install (like port 6667), you might have malware.</p>
+                            <h4>Connection States</h4>
+                            <p style="margin-bottom:0; font-size:0.9rem;">
+                                <strong>LISTEN:</strong> Waiting for incoming connections.<br>
+                                <strong>ESTABLISHED:</strong> Active data exchange between client and server.
+                            </p>
                         </div>
                     </div>
+
+                    <h3>Viewing Active Connections</h3>
+                    <p>To see exactly which process is talking to the internet, use the extended options:</p>
+                    <div class="console-block">
+                        <span class="console-cmd">sudo ss -antp</span>
+                        <span class="console-out">ESTAB 0 0 192.168.1.55:44322 142.250.1.1:443 users:(("firefox",pid=1234,fd=5))</span>
+                    </div>
+                    <p>This shows active TCP connections and the process (PID) using them. Essential for finding malware calling home.</p>
                 </section>
 
-                <!-- 6. TRACING -->
                 <section id="trace" class="section-block">
                     <h2>6. Tracing the Path</h2>
                     <p>When you connect to a server, your packet hops through many routers. <code>traceroute</code> shows you every hop along the way.</p>
@@ -567,11 +564,8 @@ tcp    LISTEN  0.0.0.0:22        (SSH)</span>
 ...
 12 142.250.190.46 (Google)    25.1 ms</span>
                     </div>
-
-                    <p>It works by manipulating the <strong>TTL (Time To Live)</strong> of a packet. It intentionally causes the packet to "die" at hop 1, then hop 2, then hop 3, forcing each router to send back an error message identifying itself.</p>
                 </section>
 
-                <!-- 7. PACKET CAPTURE -->
                 <section id="tcpdump" class="section-block">
                     <h2>7. Packet Capture (Traffic Inspection)</h2>
                     <p>Sometimes commands tell you everything looks fine, but it still doesn't work. This is when you use <code>tcpdump</code> to look at the actual raw data flying through the wire.</p>
@@ -582,13 +576,19 @@ tcp    LISTEN  0.0.0.0:22        (SSH)</span>
 IP 142.250.1.1.80 > 192.168.1.55.5342: Flags [S.], seq 98765...</span>
                     </div>
 
-                    <div class="security-mindset">
+                    <p>The Flags field shows TCP handshake progression: <strong>[S]</strong> = SYN, <strong>[S.]</strong> = SYN-ACK, <strong>[.]</strong> = ACK.</p>
+
+                    <div class="info-card" style="border-color: var(--warning); margin-top: 15px;">
+                        <h4 style="color: var(--warning);">⚠️ Root Required</h4>
+                        <p style="margin-bottom:0; font-size:0.9rem;">Packet capture requires root privileges (sudo) because it accesses raw network interfaces.</p>
+                    </div>
+
+                    <div class="security-mindset" style="margin-top: 20px;">
                         <h4 style="margin-bottom:5px; color:#f87171;">🛡️ Security Mindset</h4>
                         <p style="margin-bottom:0; font-size:0.9rem;">This is the "X-Ray" of networking. Security analysts use this to see exactly what malware is sending out, or why a firewall is dropping a connection.</p>
                     </div>
                 </section>
 
-                <!-- 8. NMAP -->
                 <section id="nmap" class="section-block">
                     <h2>8. Nmap Essentials</h2>
                     <p>While <code>ss</code> checks <em>your</em> ports, <code>nmap</code> checks <em>remote</em> ports. It is the industry standard for network mapping and scanning.</p>
@@ -605,10 +605,9 @@ IP 142.250.1.1.80 > 192.168.1.55.5342: Flags [S.], seq 98765...</span>
                         <p style="margin-bottom:0; font-size:0.9rem;">Scanning networks you do not own is illegal in many jurisdictions. Only scan your own labs or networks where you have explicit permission.</p>
                     </div>
 
-                    <a href="/sim/nmap_basics.html" class="btn-sim" style="border-color: var(--purple); color: var(--purple);">Launch Nmap Simulator</a>
+                    <a href="../sim/nmap_basics.html" class="btn-sim" style="border-color: var(--purple); color: var(--purple);">Launch Nmap Simulator</a>
                 </section>
 
-                <!-- 9. WORKFLOW -->
                 <section id="workflow" class="section-block">
                     <h2>9. Real Troubleshooting Flow</h2>
                     <p>Internet down? Don't guess. Follow the data path.</p>
@@ -637,7 +636,6 @@ IP 142.250.1.1.80 > 192.168.1.55.5342: Flags [S.], seq 98765...</span>
                     </div>
                 </section>
 
-                <!-- RECAP -->
                 <section id="recap" style="border-bottom: none;">
                     <div
                         style="background: var(--bg-card); padding: 30px; border-radius: var(--radius); border: 1px solid var(--border);">
@@ -645,23 +643,22 @@ IP 142.250.1.1.80 > 192.168.1.55.5342: Flags [S.], seq 98765...</span>
                         <ul class="simple-list" style="color: var(--text-main);">
                             <li><strong>ip a:</strong> Show interfaces and IP.</li>
                             <li><strong>ip route:</strong> Show gateway and routing table.</li>
+                            <li><strong>ip neigh:</strong> Show ARP cache (Layer 2).</li>
                             <li><strong>ping:</strong> Test connectivity (ICMP).</li>
-                            <li><strong>ss -tuln:</strong> Check local listening ports.</li>
-                            <li><strong>dig / nslookup:</strong> Query DNS records.</li>
+                            <li><strong>ss -tuln / -antp:</strong> Check listening ports and active connections.</li>
                             <li><strong>tcpdump:</strong> Capture raw packets.</li>
                             <li><strong>nmap:</strong> Scan remote systems.</li>
                         </ul>
                     </div>
                 </section>
 
-                <!-- FOOTER NAV -->
                 <div class="module-footer">
                     <a href="08-devices.html" class="back-link">← Previous Module</a>
                     <div>
                         <div
                             style="text-align: right; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted);">
-                            Next: Web Tech</div>
-                        <a href="10-web-basics.html" class="btn-next">Next Module →</a>
+                            Next: Wireshark</div>
+                        <a href="10-wireshark.html" class="btn-next">Module 10 →</a>
                     </div>
                 </div>
             </main>

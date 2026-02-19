@@ -3,363 +3,599 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Void | MAC vs IP Visualizer</title>
+    <title>The Void | MAC vs IP Packet Viewer</title>
     
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     
     <style>
+        /* --- CORE THEME --- */
         :root {
-            --bg-body: #0f172a;       
-            --bg-card: #1e293b;       
-            --text-main: #f8fafc;     
-            --text-muted: #94a3b8;    
-            --accent-blue: #3b82f6;   
-            --accent-emerald: #10b981;
-            --accent-purple: #8b5cf6;
-            --accent-amber: #f59e0b;  
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #22c55e; /* IP Layer 3 - Green */
+            --accent-glow: rgba(34, 197, 94, 0.3);
+            --purple: #8b5cf6; /* MAC Layer 2 - Purple */
+            --danger: #ef4444; 
+            --info: #0ea5e9;
             --border: #334155;
-            --font-head: 'Poppins', sans-serif;
-            --font-body: 'Inter', sans-serif;
+
+            --font-ui: 'Inter', sans-serif;
             --font-code: 'JetBrains Mono', monospace;
-            --radius: 16px;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: var(--font-body);
-            padding: 20px;
-            line-height: 1.6;
-        }
-
-        .container { max-width: 1200px; margin: 0 auto; }
-
-        /* --- HEADER & TABS --- */
-        .sim-header {
+            font-family: var(--font-ui);
+            height: 100vh;
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            overflow: hidden;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
             align-items: center;
-            background: var(--bg-card);
-            padding: 15px 25px;
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-            margin-bottom: 20px;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
         }
-
-        .logo { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; color: var(--accent-blue); }
-
-        .tab-group { display: flex; background: var(--bg-body); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-        .tab-btn {
-            padding: 6px 15px; border: none; background: transparent; color: var(--text-muted);
-            font-size: 0.8rem; font-weight: 600; cursor: pointer; border-radius: 7px; transition: all 0.2s;
-        }
-        .tab-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-
-        /* --- LAYOUT --- */
-        .main-layout { display: grid; grid-template-columns: 1fr 350px; gap: 20px; }
-        .content-area { display: flex; flex-direction: column; gap: 20px; }
-
-        /* --- TOPOLOGY MAP --- */
-        .topology-card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            border: 1px solid var(--border);
-            padding: 40px;
-            position: relative;
-            min-height: 350px;
-            background-image: radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px);
-            background-size: 20px 20px;
-        }
-
-        .node-container { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 5; height: 100%; }
         
-        .topo-line {
-            position: absolute; top: 50%; left: 10%; right: 10%; height: 2px;
-            background: var(--border); transform: translateY(-50%); z-index: 1;
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.1);
         }
 
-        .node { text-align: center; width: 120px; }
-        .node-icon {
-            width: 60px; height: 60px; background: var(--bg-body); border: 2px solid var(--border);
-            border-radius: 15px; display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 10px; font-size: 1.5rem; position: relative;
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
         }
-        .node-label { font-size: 0.8rem; font-weight: bold; color: var(--text-main); }
-        .node-sub { font-family: var(--font-code); font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--accent); background: rgba(34, 197, 94, 0.1); color: var(--accent); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--accent); border-color: var(--accent); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .gen-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; font-weight: bold; }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--accent); border: 1px solid var(--accent);
+            color: #000; padding: 12px; border-radius: 4px; font-weight: bold;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.95rem; transition: 0.2s;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px var(--accent-glow); transform: translateY(-1px); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-panel); color: var(--text-muted); border-color: var(--border); box-shadow: none; transform: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px; border-radius: 4px; margin-top: 10px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Nodes */
+        .node {
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 15px; text-align: center; width: 140px; z-index: 2; position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-code); font-size: 0.85rem;
+        }
+        .node-icon { font-size: 2.5rem; margin-bottom: 5px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; margin-bottom: 8px; display: block; color: var(--text-main); }
+        
+        .node-stat { display: flex; flex-direction: column; text-align: left; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 4px; margin-bottom: 4px; font-size: 0.7rem; border-left: 2px solid; }
+        .ns-ip { border-color: var(--accent); }
+        .ns-mac { border-color: var(--purple); }
+        .ns-label { color: var(--text-muted); font-size: 0.6rem; text-transform: uppercase; }
+
+        .node.active { border-color: var(--info); box-shadow: 0 0 20px rgba(14, 165, 233, 0.5); transform: scale(1.05); transition: all 0.3s; }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 3; stroke-dasharray: 6; fill: none; transition: all 0.2s; }
 
         /* Animated Packet */
-        #packet {
-            position: absolute; top: 50%; left: 10%; width: 40px; height: 30px;
-            background: var(--accent-amber); border-radius: 5px; transform: translate(-50%, -50%);
-            z-index: 10; display: none; align-items: center; justify-content: center;
-            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); font-size: 0.8rem; font-weight: bold; color: #000;
-            transition: left 2s ease-in-out;
+        .packet {
+            position: absolute; width: 24px; height: 16px; background: var(--text-main); z-index: 10;
+            border-radius: 4px; border: 2px solid var(--info); box-shadow: 0 0 15px var(--info);
+            transform: translate(-50%, -50%); opacity: 0; transition: all linear;
+            display: flex; align-items: center; justify-content: center; font-size: 10px; color: #000; font-weight: bold;
         }
 
-        /* --- INSPECTOR --- */
-        .inspector-card {
-            background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden;
+        /* --- INSPECTOR CONSOLE --- */
+        .console-wrapper {
+            flex: 1.2; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
         }
-        .inspector-header { background: rgba(255,255,255,0.03); padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 0.75rem; font-weight: bold; color: var(--text-muted); text-transform: uppercase; }
-        .inspector-body { padding: 20px; }
-
-        .header-box { border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; overflow: hidden; }
-        .header-title { padding: 8px 15px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
-        .header-content { padding: 12px 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: var(--bg-body); }
+        .console-header {
+            padding: 10px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-head); font-size: 0.9rem; font-weight: bold; color: var(--text-main); display: flex; align-items: center; justify-content: space-between;
+        }
         
-        .field-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px; }
-        .field-value { font-family: var(--font-code); font-size: 0.85rem; color: var(--text-main); }
-        .value-changed { color: var(--accent-amber); animation: pulse 1s infinite; }
-
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-
-        /* --- LOGS --- */
-        .logs-card {
-            background: #0d1117; border-radius: var(--radius); border: 1px solid var(--border);
-            padding: 20px; height: 100%; font-family: var(--font-code); display: flex; flex-direction: column;
+        .console-content {
+            flex: 1; padding: 20px; overflow-y: auto; display: flex; gap: 30px; align-items: stretch;
         }
-        .logs-title { font-size: 0.75rem; color: #64748b; margin-bottom: 15px; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
-        #log-entries { flex: 1; overflow-y: auto; font-size: 0.75rem; }
-        .log-entry { margin-bottom: 12px; border-left: 2px solid var(--accent-blue); padding-left: 10px; animation: fadeIn 0.3s forwards; }
-        .log-time { color: #475569; font-size: 0.65rem; }
-        .log-node { color: var(--accent-blue); font-weight: bold; margin-bottom: 2px; }
 
-        /* --- THEORY TAB --- */
-        .theory-layout { display: none; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .theory-card { background: var(--bg-card); padding: 30px; border-radius: var(--radius); border: 1px solid var(--border); }
-        .theory-card h2 { color: var(--accent-blue); margin-bottom: 15px; }
-        .theory-card ul { list-style: none; }
-        .theory-card li { margin-bottom: 12px; font-size: 0.9rem; color: var(--text-muted); }
-        .theory-card li strong { color: var(--text-main); }
-
-        .postal-card { grid-column: 1 / -1; background: linear-gradient(to right, #1e293b, #0f172a); border: 1px solid var(--accent-purple); padding: 30px; border-radius: var(--radius); }
-
-        .btn-main {
-            padding: 12px 25px; border-radius: 50px; background: var(--accent-blue); border: none;
-            color: white; font-weight: bold; cursor: pointer; transition: all 0.2s;
+        /* Packet Breakdown */
+        .packet-breakdown {
+            flex: 1; display: flex; flex-direction: column; gap: 10px;
         }
-        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4); }
-        .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        @keyframes fadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
-
-        @media (max-width: 900px) {
-            .main-layout, .theory-layout { grid-template-columns: 1fr; }
+        .pkt-header {
+            border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-family: var(--font-code);
         }
+        .pkt-title {
+            padding: 8px 15px; font-weight: bold; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;
+            display: flex; justify-content: space-between;
+        }
+        .pkt-body {
+            padding: 15px; background: rgba(0,0,0,0.3); display: flex; gap: 20px;
+        }
+        .pkt-field { flex: 1; }
+        .pkt-label { color: var(--text-muted); font-size: 0.75rem; margin-bottom: 5px; display: block; }
+        .pkt-val { font-size: 0.95rem; font-weight: bold; color: var(--text-main); transition: color 0.3s, text-shadow 0.3s; }
+        
+        /* Layer Specific Colors */
+        .layer-2 .pkt-title { background: rgba(139, 92, 246, 0.15); border-bottom: 1px solid var(--purple); color: var(--purple); }
+        .layer-3 .pkt-title { background: rgba(34, 197, 94, 0.15); border-bottom: 1px solid var(--accent); color: var(--accent); }
+
+        .value-changed { color: #fff !important; text-shadow: 0 0 10px currentColor; animation: highlightFlash 1s ease-out; }
+        @keyframes highlightFlash { 0% { background: rgba(255,255,255,0.2); } 100% { background: transparent; } }
+
+        /* Analysis Log */
+        .analysis-log {
+            flex: 1; border-left: 1px dashed var(--border); padding-left: 30px; font-size: 0.9rem; color: var(--text-muted); display: flex; flex-direction: column; justify-content: center;
+        }
+        .log-title { font-family: var(--font-head); font-weight: bold; color: var(--info); margin-bottom: 15px; font-size: 1rem; }
+        .log-text { line-height: 1.6; }
+        .log-highlight-mac { color: var(--purple); font-weight: bold; font-family: var(--font-code); background: rgba(139, 92, 246, 0.1); padding: 2px 4px; border-radius: 3px; }
+        .log-highlight-ip { color: var(--accent); font-weight: bold; font-family: var(--font-code); background: rgba(34, 197, 94, 0.1); padding: 2px 4px; border-radius: 3px; }
+
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <!-- HEADER -->
-        <header class="sim-header">
-            <div class="logo">NetPacket Visualizer</div>
-            <div class="tab-group">
-                <button class="tab-btn active" onclick="showTab('simulation')">Simulation</button>
-                <button class="tab-btn" onclick="showTab('theory')">Theory Comparison</button>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="18" x2="6.01" y2="18"></line><line x1="10" y1="18" x2="10.01" y2="18"></line><line x1="14" y1="18" x2="14.01" y2="18"></line><line x1="18" y1="18" x2="18.01" y2="18"></line><polyline points="12 14 12 10 18 10 18 6 6 6 6 10 12 10"></polyline></svg>
+            Packet Viewer
+        </div>
+        <a href="../modules/01-basics.html" class="btn-back">← Back to Module</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div>
+                <div class="mission-title">Mission: Hop-by-Hop Analysis</div>
+                <p class="mission-desc">Trace a packet from your PC to a Web Server. Watch closely how the IP addresses and MAC addresses behave at each hop.</p>
             </div>
-        </header>
 
-        <!-- SIMULATION CONTENT -->
-        <div id="simulation-tab" class="main-layout">
-            <div class="content-area">
-                <!-- TOPOLOGY -->
-                <div class="topology-card">
-                    <div class="topo-line"></div>
-                    <div id="packet">DATA</div>
-                    <div class="node-container">
-                        <div class="node">
-                            <div class="node-icon">💻</div>
-                            <div class="node-label">Client</div>
-                            <div class="node-sub">192.168.1.10</div>
-                            <div class="node-sub">AA:AA:AA:AA:AA:AA</div>
-                        </div>
-                        <div class="node">
-                            <div class="node-icon" style="border-radius: 50%;">🌐</div>
-                            <div class="node-label">Router</div>
-                            <div class="node-sub">Gateway</div>
-                        </div>
-                        <div class="node">
-                            <div class="node-icon">☁️</div>
-                            <div class="node-label">Server</div>
-                            <div class="node-sub">10.0.0.50</div>
-                            <div class="node-sub">DD:DD:DD:DD:DD:DD</div>
-                        </div>
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Send Packet to Router 1
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Route to ISP (Router 2)
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Deliver to Web Server
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <div class="gen-title">Controls</div>
+                <button class="btn-action" id="btn-next" onclick="nextHop()">
+                    Send Packet (Hop 1)
+                </button>
+                <button class="btn-reset" onclick="resetSim()">
+                    Reset Simulator
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                <svg id="svg-lines"></svg>
+                <div class="packet" id="packet">✉</div>
+
+                <div class="node" id="node-0">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">Your PC</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span>
+                        <span>192.168.1.5</span>
                     </div>
-
-                    <div style="text-align: center; margin-top: 50px;">
-                        <button class="btn-main" id="startBtn" onclick="runSimulation()">Send Packet</button>
-                        <button class="btn-main" style="background: var(--bg-body); color: var(--text-muted); border: 1px solid var(--border); margin-left: 10px;" onclick="resetSim()">Reset</button>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span>
+                        <span>AA:AA:AA:AA</span>
                     </div>
                 </div>
 
-                <!-- INSPECTOR -->
-                <div class="inspector-card">
-                    <div class="inspector-header">Live Packet Inspector</div>
-                    <div class="inspector-body">
-                        <!-- IP Header -->
-                        <div class="header-box" style="border-color: rgba(59, 130, 246, 0.3);">
-                            <div class="header-title" style="background: rgba(59, 130, 246, 0.1); color: var(--accent-blue);">Layer 3: IP Header (Logical)</div>
-                            <div class="header-content">
-                                <div><div class="field-label">Src IP</div><div class="field-value" id="inspect-src-ip">--</div></div>
-                                <div><div class="field-label">Dst IP</div><div class="field-value" id="inspect-dst-ip">--</div></div>
+                <div class="node" id="node-1">
+                    <span class="node-icon">🏢</span>
+                    <span class="node-name">Router 1 (Home)</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span>
+                        <span>192.168.1.1</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span>
+                        <span>BB:BB:BB:BB</span>
+                    </div>
+                </div>
+
+                <div class="node" id="node-2">
+                    <span class="node-icon">🌐</span>
+                    <span class="node-name">Router 2 (ISP)</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span>
+                        <span>10.0.0.1</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span>
+                        <span>DD:DD:DD:DD</span>
+                    </div>
+                </div>
+
+                <div class="node" id="node-3">
+                    <span class="node-icon">🗄️</span>
+                    <span class="node-name">Web Server</span>
+                    <div class="node-stat ns-ip">
+                        <span class="ns-label">IP Address</span>
+                        <span>8.8.8.8</span>
+                    </div>
+                    <div class="node-stat ns-mac">
+                        <span class="ns-label">MAC Address</span>
+                        <span>FF:FF:FF:FF</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <span>🔍 Packet Inspector</span>
+                    <span id="hop-status" style="color: var(--info); font-weight: normal;">Status: Idle</span>
+                </div>
+                <div class="console-content">
+                    
+                    <div class="packet-breakdown">
+                        <div class="pkt-header layer-3">
+                            <div class="pkt-title">
+                                <span>Layer 3: IP Header (Routing)</span>
+                                <span>Static</span>
+                            </div>
+                            <div class="pkt-body">
+                                <div class="pkt-field">
+                                    <span class="pkt-label">Source IP</span>
+                                    <div class="pkt-val" id="val-src-ip">--</div>
+                                </div>
+                                <div class="pkt-field">
+                                    <span class="pkt-label">Destination IP</span>
+                                    <div class="pkt-val" id="val-dst-ip">--</div>
+                                </div>
                             </div>
                         </div>
-                        <!-- MAC Header -->
-                        <div class="header-box" style="border-color: rgba(16, 185, 129, 0.3);">
-                            <div class="header-title" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-emerald);">Layer 2: Ethernet Header (Physical)</div>
-                            <div class="header-content">
-                                <div><div class="field-label" id="label-src-mac">Src MAC</div><div class="field-value" id="inspect-src-mac">--</div></div>
-                                <div><div class="field-label" id="label-dst-mac">Dst MAC</div><div class="field-value" id="inspect-dst-mac">--</div></div>
+
+                        <div class="pkt-header layer-2">
+                            <div class="pkt-title">
+                                <span>Layer 2: Ethernet Header (Delivery)</span>
+                                <span>Dynamic</span>
+                            </div>
+                            <div class="pkt-body">
+                                <div class="pkt-field">
+                                    <span class="pkt-label">Source MAC</span>
+                                    <div class="pkt-val" id="val-src-mac" style="color: var(--purple);">--</div>
+                                </div>
+                                <div class="pkt-field">
+                                    <span class="pkt-label">Destination MAC</span>
+                                    <div class="pkt-val" id="val-dst-mac" style="color: var(--purple);">--</div>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <div class="analysis-log">
+                        <div class="log-title" id="log-title">Analysis Log</div>
+                        <div class="log-text" id="log-text">
+                            Click "Send Packet" to begin the transmission.<br><br>
+                            Watch the headers closely. You will see why the internet requires both MAC and IP addresses to function.
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
-            <!-- LOGS SIDEBAR -->
-            <aside class="logs-card">
-                <div class="logs-title">NETWORK EVENTS</div>
-                <div id="log-entries">
-                    <div style="color: #475569; font-style: italic; text-align: center; margin-top: 20px;">Ready for transmission.</div>
-                </div>
-                <div style="margin-top: 20px; padding: 15px; background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.1); border-radius: 10px; font-size: 0.7rem; color: var(--accent-amber);">
-                    <strong>Hacker's Note:</strong> Routers strip Layer 2 headers and rewrite them for the next hop. Layer 3 (IP) remains untouched.
-                </div>
-            </aside>
-        </div>
-
-        <!-- THEORY CONTENT -->
-        <div id="theory-tab" class="theory-layout">
-            <div class="theory-card">
-                <h2>IP Address</h2>
-                <ul>
-                    <li><strong>Logical Address:</strong> Assigned via software. Changes if you switch networks.</li>
-                    <li><strong>Scope:</strong> Global. Used for end-to-end delivery across the entire internet.</li>
-                    <li><strong>Layer:</strong> Network Layer (Layer 3).</li>
-                </ul>
-            </div>
-            <div class="theory-card">
-                <h2>MAC Address</h2>
-                <ul>
-                    <li><strong>Physical Address:</strong> Burned into hardware. Usually permanent.</li>
-                    <li><strong>Scope:</strong> Local. Only used to jump from one device to the next in a local link.</li>
-                    <li><strong>Layer:</strong> Data Link Layer (Layer 2).</li>
-                </ul>
-            </div>
-            <div class="postal-card">
-                <h3 style="color: var(--accent-purple); margin-bottom: 10px;">The Postal Analogy</h3>
-                <p style="color: var(--text-muted); font-size: 0.95rem;">
-                    Imagine sending a letter. The <strong>IP Address</strong> is the name and home address on the envelope—it never changes. 
-                    The <strong>MAC Address</strong> is the vehicle carrying the letter. First, it's a mail truck, then a plane, then a delivery bike. 
-                    The vehicle changes at every "hop," but the destination on the envelope stays the same.
-                </p>
-            </div>
-        </div>
+        </main>
     </div>
 
     <script>
-        const net = {
-            client: { ip: '192.168.1.10', mac: 'AA:AA:AA:AA:AA:AA' },
-            router_in: { mac: 'BB:BB:BB:BB:BB:BB' },
-            router_out: { mac: 'CC:CC:CC:CC:CC:CC' },
-            server: { ip: '10.0.0.50', mac: 'DD:DD:DD:DD:DD:DD' }
-        };
+        // --- DATA / STATE ---
+        const P_SRC_IP = "192.168.1.5"; // Stays constant
+        const P_DST_IP = "8.8.8.8";     // Stays constant
 
-        function showTab(tab) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
+        const steps = [
+            {
+                fromNode: 0, toNode: 1,
+                srcMac: "AA:AA:AA:AA", dstMac: "BB:BB:BB:BB",
+                btnText: "Route to ISP (Hop 2)",
+                logTitle: "Hop 1: PC to Local Router",
+                logText: "Your PC wants to reach <span class='log-highlight-ip'>8.8.8.8</span>. It knows this is outside the local network.<br><br>It keeps the Destination IP as 8.8.8.8, but addresses the <span class='log-highlight-mac'>Destination MAC</span> to the Default Gateway (Router 1) to get it out of the building."
+            },
+            {
+                fromNode: 1, toNode: 2,
+                srcMac: "CC:CC:CC:CC", dstMac: "DD:DD:DD:DD",
+                btnText: "Deliver to Target (Hop 3)",
+                logTitle: "Hop 2: Router 1 to Router 2",
+                logText: "Router 1 receives the packet. It rips off the old Layer 2 MAC header and throws it away.<br><br>It sees the <span class='log-highlight-ip'>IP Address</span> is still 8.8.8.8. It builds a brand new <span class='log-highlight-mac'>MAC Header</span> to send the packet over the wire to Router 2 (ISP)."
+            },
+            {
+                fromNode: 2, toNode: 3,
+                srcMac: "EE:EE:EE:EE", dstMac: "FF:FF:FF:FF",
+                btnText: "Transmission Complete",
+                logTitle: "Hop 3: Final Delivery",
+                logText: "Router 2 sees the destination is directly connected to it.<br><br>It builds the final <span class='log-highlight-mac'>MAC Header</span> addressed directly to the Web Server's hardware. Notice how the <span class='log-highlight-ip'>IP Addresses</span> have <strong>never changed</strong> for the entire journey."
+            }
+        ];
+
+        let currentStep = 0;
+        let isAnimating = false;
+
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const packet = document.getElementById('packet');
+        const btnNext = document.getElementById('btn-next');
+        
+        const valSrcIp = document.getElementById('val-src-ip');
+        const valDstIp = document.getElementById('val-dst-ip');
+        const valSrcMac = document.getElementById('val-src-mac');
+        const valDstMac = document.getElementById('val-dst-mac');
+        
+        const logTitle = document.getElementById('log-title');
+        const logText = document.getElementById('log-text');
+        const hopStatus = document.getElementById('hop-status');
+
+        const nodes = [
+            document.getElementById('node-0'),
+            document.getElementById('node-1'),
+            document.getElementById('node-2'),
+            document.getElementById('node-3')
+        ];
+
+        // --- Core Functions ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
             
-            if (tab === 'simulation') {
-                document.getElementById('simulation-tab').style.display = 'grid';
-                document.getElementById('theory-tab').style.display = 'none';
-            } else {
-                document.getElementById('simulation-tab').style.display = 'none';
-                document.getElementById('theory-tab').style.display = 'grid';
+            for(let i=0; i < nodes.length - 1; i++) {
+                const p1 = getCenter(nodes[i]);
+                const p2 = getCenter(nodes[i+1]);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+                line.setAttribute('class', 'line');
+                svg.appendChild(line);
             }
         }
 
-        function addLog(node, message) {
-            const container = document.getElementById('log-entries');
-            if (container.innerHTML.includes('Ready for transmission')) container.innerHTML = '';
-            
-            const time = new Date().toLocaleTimeString([], { hour12: false });
-            const entry = document.createElement('div');
-            entry.className = 'log-entry';
-            entry.innerHTML = `<div class="log-time">${time}</div><div class="log-node">${node}</div><div>${message}</div>`;
-            container.prepend(entry);
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        function movePacket(fromEl, toEl, duration) {
+            return new Promise(resolve => {
+                const start = getCenter(fromEl);
+                const end = getCenter(toEl);
+                
+                packet.style.transition = 'none';
+                packet.style.left = start.x + 'px';
+                packet.style.top = start.y + 'px';
+                packet.style.opacity = 1;
+                packet.offsetHeight; // reflow
+
+                packet.style.transition = `left ${duration}ms linear, top ${duration}ms linear`;
+                packet.style.left = end.x + 'px';
+                packet.style.top = end.y + 'px';
+
+                setTimeout(resolve, duration);
+            });
         }
 
-        function updateInspector(srcIp, dstIp, srcMac, dstMac, changed = false) {
-            document.getElementById('inspect-src-ip').innerText = srcIp;
-            document.getElementById('inspect-dst-ip').innerText = dstIp;
+        function updateInspector(stepData) {
+            // Set values
+            valSrcIp.innerText = P_SRC_IP;
+            valDstIp.innerText = P_DST_IP;
+            valSrcMac.innerText = stepData.srcMac;
+            valDstMac.innerText = stepData.dstMac;
+
+            // Flash animation for changed MACs
+            valSrcMac.classList.remove('value-changed');
+            valDstMac.classList.remove('value-changed');
+            void valSrcMac.offsetWidth; // trigger reflow to restart animation
             
-            const sMac = document.getElementById('inspect-src-mac');
-            const dMac = document.getElementById('inspect-dst-mac');
+            valSrcMac.classList.add('value-changed');
+            valDstMac.classList.add('value-changed');
+
+            // Set Log
+            logTitle.innerText = stepData.logTitle;
+            logText.innerHTML = stepData.logText;
+            hopStatus.innerText = `Status: In Transit (Hop ${currentStep + 1})`;
+        }
+
+        async function nextHop() {
+            if (isAnimating || currentStep >= steps.length) return;
+            isAnimating = true;
+            btnNext.disabled = true;
+
+            const step = steps[currentStep];
             
-            sMac.innerText = srcMac;
-            dMac.innerText = dstMac;
+            // UI Active states
+            nodes.forEach(n => n.classList.remove('active'));
+            nodes[step.fromNode].classList.add('active');
             
-            if (changed) {
-                sMac.classList.add('value-changed');
-                dMac.classList.add('value-changed');
-                document.getElementById('label-src-mac').innerText = "Src MAC (REWRITTEN)";
-                document.getElementById('label-dst-mac').innerText = "Dst MAC (REWRITTEN)";
+            // Update Inspector instantly to show what header was built
+            updateInspector(step);
+
+            // Animate
+            await movePacket(nodes[step.fromNode], nodes[step.toNode], 1500);
+
+            // Arrival
+            nodes[step.fromNode].classList.remove('active');
+            nodes[step.toNode].classList.add('active');
+            packet.style.opacity = 0;
+
+            // Mark Task complete
+            document.getElementById(`task-${currentStep + 1}`).classList.add('completed');
+
+            // Prepare Next
+            currentStep++;
+            isAnimating = false;
+            
+            if (currentStep < steps.length) {
+                btnNext.innerText = steps[currentStep].btnText;
+                btnNext.disabled = false;
+                hopStatus.innerText = `Status: Awaiting Hop ${currentStep + 1}`;
             } else {
-                sMac.classList.remove('value-changed');
-                dMac.classList.remove('value-changed');
-                document.getElementById('label-src-mac').innerText = "Src MAC";
-                document.getElementById('label-dst-mac').innerText = "Dst MAC";
+                btnNext.innerText = "Mission Accomplished";
+                btnNext.disabled = true;
+                hopStatus.innerText = `Status: Delivered`;
+                hopStatus.style.color = "var(--accent)";
             }
         }
 
         function resetSim() {
-            const p = document.getElementById('packet');
-            p.style.display = 'none';
-            p.style.left = '10%';
-            updateInspector('--', '--', '--', '--');
-            document.getElementById('log-entries').innerHTML = '<div style="color: #475569; font-style: italic; text-align: center; margin-top: 20px;">Ready for transmission.</div>';
-            document.getElementById('startBtn').disabled = false;
-        }
-
-        function runSimulation() {
-            const p = document.getElementById('packet');
-            const btn = document.getElementById('startBtn');
-            btn.disabled = true;
+            currentStep = 0;
+            isAnimating = false;
+            packet.style.opacity = 0;
+            nodes.forEach(n => n.classList.remove('active'));
             
-            // Phase 1: Client
-            p.style.display = 'flex';
-            p.style.left = '10%';
-            addLog('Client', 'Generating packet. Dest IP is remote. Addressing to Gateway MAC.');
-            updateInspector(net.client.ip, net.server.ip, net.client.mac, net.router_in.mac);
+            valSrcIp.innerText = "--";
+            valDstIp.innerText = "--";
+            valSrcMac.innerText = "--";
+            valDstMac.innerText = "--";
+            
+            valSrcMac.classList.remove('value-changed');
+            valDstMac.classList.remove('value-changed');
 
-            // Phase 2: Link 1
-            setTimeout(() => {
-                p.style.left = '50%';
-                addLog('Network', 'In transit: Client -> Router');
-            }, 1000);
+            logTitle.innerText = "Analysis Log";
+            logText.innerHTML = "Click 'Send Packet' to begin the transmission.<br><br>Watch the headers closely. You will see why the internet requires both MAC and IP addresses to function.";
+            hopStatus.innerText = "Status: Idle";
+            hopStatus.style.color = "var(--info)";
 
-            // Phase 3: Router
-            setTimeout(() => {
-                addLog('Router', 'IP Packet received. Routing table check: 10.0.0.50 is on Eth2.');
-                addLog('Router', 'STRIPPING Ethernet header. Encapsulating with new MACs.');
-                updateInspector(net.client.ip, net.server.ip, net.router_out.mac, net.server.mac, true);
-            }, 3000);
+            btnNext.innerText = "Send Packet (Hop 1)";
+            btnNext.disabled = false;
 
-            // Phase 4: Link 2
-            setTimeout(() => {
-                p.style.left = '90%';
-                addLog('Network', 'In transit: Router -> Server');
-            }, 4500);
-
-            // Phase 5: Server
-            setTimeout(() => {
-                addLog('Server', 'Packet Received! IP matches. Opening data payload.');
-                btn.disabled = false;
-            }, 6500);
+            document.getElementById('task-1').classList.remove('completed');
+            document.getElementById('task-2').classList.remove('completed');
+            document.getElementById('task-3').classList.remove('completed');f
         }
+
     </script>
 </body>
 </html>

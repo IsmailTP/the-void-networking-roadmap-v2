@@ -3,376 +3,557 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TCP Handshake Lab</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- React & ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <!-- Babel for JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <title>The Void | TCP 3-Way Handshake Simulator</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     
     <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        .terminal-scroll::-webkit-scrollbar { width: 8px; }
-        .terminal-scroll::-webkit-scrollbar-track { background: #0f172a; }
-        .terminal-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        .terminal-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
-        
-        @keyframes flow {
-            0% { background-position: 0 0; }
-            100% { background-position: 20px 0; }
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Handshake Colors */
+            --c-syn: #0ea5e9;     /* Blue */
+            --c-synack: #8b5cf6;  /* Purple */
+            --c-ack: #22c55e;     /* Green */
+            
+            --danger: #ef4444; 
+            --warning: #f59e0b;
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
         }
-        .cable-flow {
-            background-image: linear-gradient(90deg, transparent 50%, rgba(99, 102, 241, 0.3) 50%);
-            background-size: 20px 100%;
-            animation: flow 1s linear infinite;
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--c-syn); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+        
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--c-syn);
+            background: rgba(14, 165, 233, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--text-main); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 5px; }
+        .mission-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .task-list { list-style: none; margin-bottom: 20px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--c-ack); background: rgba(34, 197, 94, 0.1); color: var(--c-ack); }
+        .task-checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--c-ack); border-color: var(--c-ack); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 12px; font-weight: bold; }
+
+        .generator-box {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--c-syn); border: 1px solid var(--c-syn);
+            color: #000; padding: 12px; border-radius: 4px; font-weight: bold;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.95rem; transition: 0.2s;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); transform: translateY(-1px); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-panel); color: var(--text-muted); border-color: var(--border); box-shadow: none; transform: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px; border-radius: 4px; margin-top: 10px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.5;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px 100px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Connecting Lines */
+        #svg-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .line { stroke: var(--border); stroke-width: 2; stroke-dasharray: 6; fill: none; transition: all 0.3s; }
+
+        /* Nodes */
+        .node {
+            background: var(--bg-panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 20px; text-align: center; width: 200px; z-index: 2; position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4); font-family: var(--font-ui);
+            transition: all 0.3s ease;
+        }
+        .node-icon { font-size: 3rem; margin-bottom: 5px; display: block; }
+        .node-name { font-family: var(--font-head); font-weight: bold; font-size: 1.1rem; color: var(--text-main); margin-bottom: 15px; display: block; }
+        
+        .node-state {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            padding: 5px 10px; border-radius: 4px; font-family: var(--font-code);
+            font-size: 0.85rem; font-weight: bold; color: var(--text-muted);
+            margin-bottom: 15px; display: inline-block;
+        }
+
+        .data-table {
+            width: 100%; border-collapse: collapse; font-family: var(--font-code); font-size: 0.75rem; text-align: left;
+        }
+        .data-table th, .data-table td { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 4px; }
+        .data-table th { color: var(--text-muted); font-weight: normal; }
+        .data-table td { color: var(--text-main); }
+
+        .node.active { transform: scale(1.02); box-shadow: 0 0 20px rgba(255,255,255,0.1); }
+
+        /* Animated Packet */
+        .packet {
+            position: absolute; padding: 5px 10px; background: var(--bg-panel); z-index: 10;
+            border-radius: 4px; border: 2px solid var(--text-main); box-shadow: 0 0 15px rgba(255,255,255,0.2);
+            transform: translate(-50%, -50%); opacity: 0; transition: all linear;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .pkt-flag { font-family: var(--font-head); font-weight: bold; font-size: 0.9rem; margin-bottom: 2px; }
+        .pkt-meta { font-family: var(--font-code); font-size: 0.7rem; color: #fff; }
+
+        /* Packet State Colors */
+        .pkt-syn { border-color: var(--c-syn); box-shadow: 0 0 15px var(--c-syn); }
+        .pkt-syn .pkt-flag { color: var(--c-syn); }
+        
+        .pkt-synack { border-color: var(--c-synack); box-shadow: 0 0 15px var(--c-synack); }
+        .pkt-synack .pkt-flag { color: var(--c-synack); }
+        
+        .pkt-ack { border-color: var(--c-ack); box-shadow: 0 0 15px var(--c-ack); }
+        .pkt-ack .pkt-flag { color: var(--c-ack); }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1.2; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
+        }
+        .console-header {
+            padding: 10px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-head); font-size: 0.9rem; font-weight: bold; color: var(--text-main); display: flex; align-items: center; justify-content: space-between;
+        }
+        .console-content {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.85rem; line-height: 1.6;
+        }
+        
+        .log-entry { margin-bottom: 8px; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 8px; }
+        .log-time { color: var(--text-muted); margin-right: 10px; }
+        .log-c { color: #a3e635; }
+        .log-s { color: #fbbf24; }
+        .log-syn { color: var(--c-syn); font-weight: bold; }
+        .log-synack { color: var(--c-synack); font-weight: bold; }
+        .log-ack { color: var(--c-ack); font-weight: bold; }
+        .log-state { color: #fff; background: rgba(255,255,255,0.1); padding: 0 4px; border-radius: 3px; }
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .topo-container { padding: 20px; flex-direction: column; gap: 40px; }
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-200 h-screen overflow-hidden flex flex-col selection:bg-indigo-500/30">
+<body>
 
-    <div id="root" class="h-full flex flex-col"></div>
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/><path d="M12 9v6"/><path d="M9 12h6"/></svg>
+            TCP Handshake Simulator
+        </div>
+        <a href="../modules/02-osi-model.html" class="btn-back">← Back to Module</a>
+    </header>
 
-    <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div>
+                <div class="mission-title">Mission: Connection Setup</div>
+                <p class="mission-desc">TCP is reliable because it establishes a stateful connection <em>before</em> sending any data. Walk through the 3-Way Handshake process.</p>
+            </div>
 
-        // --- Icons ---
-        const IconPlay = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>;
-        const IconSquare = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>;
-        const IconRefresh = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>;
-        const IconServer = () => <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>;
-        const IconMonitor = () => <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>;
-        const IconActivity = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>;
-        const IconShield = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>;
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Send SYN (Synchronize)
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Send SYN-ACK (Acknowledge)
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> Send ACK (Finalize)
+                </li>
+            </ul>
 
-        // --- Constants & Types ---
-        const TRAVEL_TIME_MS = 2000;
-        const TIMEOUT_MS = 3000;
+            <div class="generator-box">
+                <button class="btn-action" id="btn-next" onclick="nextStep()">
+                    Start Handshake
+                </button>
+                <button class="btn-reset" onclick="resetSim()">
+                    Reset Simulator
+                </button>
+            </div>
+        </aside>
 
-        // --- Components ---
-
-        const StateBadge = ({ state, isServer }) => {
-            const getColor = (s) => {
-                switch (s) {
-                    case 'CLOSED': return 'bg-slate-800 text-slate-500 border-slate-700';
-                    case 'LISTEN': return 'bg-sky-900/30 text-sky-400 border-sky-800/50';
-                    case 'ESTABLISHED': return 'bg-emerald-900/30 text-emerald-400 border-emerald-800/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]';
-                    case 'TIME_WAIT': return 'bg-amber-900/30 text-amber-400 border-amber-800/50';
-                    default: return 'bg-orange-900/30 text-orange-400 border-orange-800/50';
-                }
-            };
-            return (
-                <div className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border ${getColor(state)} transition-all duration-300 flex items-center gap-2 shadow-sm`}>
-                    <div className={`w-2 h-2 rounded-full ${state === 'ESTABLISHED' ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]' : 'bg-current'}`}></div>
-                    {state}
-                </div>
-            );
-        };
-
-        const Packet = ({ type, from, progress }) => {
-            const leftPos = from === 'client' ? progress : 100 - progress;
-            const getColors = (t) => {
-                if (t.includes('SYN')) return 'bg-sky-500 border-sky-400 shadow-[0_4px_12px_rgba(14,165,233,0.4)]';
-                if (t.includes('FIN')) return 'bg-rose-500 border-rose-400 shadow-[0_4px_12px_rgba(244,63,94,0.4)]';
-                return 'bg-emerald-500 border-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.4)]';
-            };
-
-            return (
-                <div 
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-none z-20 flex flex-col items-center"
-                    style={{ left: `${leftPos}%` }}
-                >
-                    <div className={`px-3 py-1.5 rounded-lg text-xs font-bold text-white border-b-2 ${getColors(type)} flex items-center gap-1 transform -translate-y-full mb-2`}>
-                        {type}
-                    </div>
-                    <div className="w-3 h-3 rounded-full bg-slate-200 border-[3px] border-slate-900 z-10"></div>
-                </div>
-            );
-        };
-
-        // --- Main App ---
-
-        function TcpHandshakeLab() {
-            const [clientState, setClientState] = useState('CLOSED');
-            const [serverState, setServerState] = useState('LISTEN');
-            const [packets, setPackets] = useState([]);
-            const [logs, setLogs] = useState([]);
+        <main class="visualizer-wrapper">
             
-            const requestRef = useRef();
-            const startTimeRef = useRef();
-            const packetIdCounter = useRef(0);
-
-            // Logging System
-            const addLog = (source, message, type = 'info') => {
-                const newLog = {
-                    id: Date.now() + Math.random(),
-                    timestamp: new Date().toLocaleTimeString('en-US', { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-                    source,
-                    message,
-                    type
-                };
-                setLogs(prev => [newLog, ...prev]);
-            };
-
-            // Core Logic
-            const sendPacket = (type, from) => {
-                const id = packetIdCounter.current++;
-                setPackets(prev => [...prev, {
-                    id, type, from,
-                    to: from === 'client' ? 'server' : 'client',
-                    status: 'flying',
-                    progress: 0
-                }]);
-                addLog(from === 'client' ? 'Client' : 'Server', `Sending [${type}] packet`, type.includes('FIN') ? 'warning' : 'info');
-            };
-
-            const handlePacketArrival = (packet) => {
-                addLog(packet.to === 'client' ? 'Client' : 'Server', `Received [${packet.type}]`, 'success');
-
-                if (packet.to === 'server') {
-                    if (packet.type === 'SYN' && serverState === 'LISTEN') {
-                        setServerState('SYN_RCVD');
-                        setTimeout(() => sendPacket('SYN-ACK', 'server'), 500);
-                    } else if (packet.type === 'ACK' && serverState === 'SYN_RCVD') {
-                        setServerState('ESTABLISHED');
-                        addLog('Network', 'Connection ESTABLISHED', 'success');
-                    } else if (packet.type === 'FIN' && serverState === 'ESTABLISHED') {
-                        setServerState('CLOSE_WAIT');
-                        setTimeout(() => sendPacket('ACK', 'server'), 300);
-                        setTimeout(() => {
-                            if (serverState !== 'CLOSED') {
-                                addLog('Server', 'Closing application socket...', 'info');
-                                sendPacket('FIN', 'server');
-                                setServerState('LAST_ACK');
-                            }
-                        }, 2500);
-                    } else if (packet.type === 'ACK' && serverState === 'LAST_ACK') {
-                        setServerState('CLOSED');
-                        addLog('Server', 'Connection closed.', 'warning');
-                    }
-                }
-
-                if (packet.to === 'client') {
-                    if (packet.type === 'SYN-ACK' && clientState === 'SYN_SENT') {
-                        setClientState('ESTABLISHED');
-                        setTimeout(() => sendPacket('ACK', 'client'), 300);
-                    } else if (packet.type === 'ACK' && clientState === 'FIN_WAIT_1') {
-                        setClientState('FIN_WAIT_2');
-                    } else if (packet.type === 'FIN' && (clientState === 'FIN_WAIT_2' || clientState === 'ESTABLISHED')) {
-                        setClientState('TIME_WAIT');
-                        setTimeout(() => sendPacket('ACK', 'client'), 300);
-                        setTimeout(() => {
-                            setClientState('CLOSED');
-                            addLog('Client', 'TIME_WAIT timeout expired. Closed.', 'warning');
-                        }, TIMEOUT_MS);
-                    }
-                }
-            };
-
-            // Animation Loop
-            const animate = (time) => {
-                if (!startTimeRef.current) startTimeRef.current = time;
-                startTimeRef.current = time;
-
-                const speed = 100 / TRAVEL_TIME_MS; 
-                const step = speed * 16; 
-
-                setPackets(prev => {
-                    const next = prev.map(p => {
-                        if (p.status === 'received') return p;
-                        const newProgress = p.progress + step;
-                        if (newProgress >= 100) return { ...p, progress: 100, status: 'received' };
-                        return { ...p, progress: newProgress };
-                    });
-
-                    next.forEach(p => {
-                        if (p.progress >= 100 && prev.find(old => old.id === p.id)?.status === 'flying') {
-                            handlePacketArrival(p);
-                        }
-                    });
-
-                    return next.filter(p => p.status === 'flying' || p.progress >= 100);
-                });
-                requestRef.current = requestAnimationFrame(animate);
-            };
-
-            useEffect(() => {
-                requestRef.current = requestAnimationFrame(animate);
-                return () => cancelAnimationFrame(requestRef.current);
-            }, [clientState, serverState]);
-
-            // Handlers
-            const startConnection = () => {
-                if (clientState !== 'CLOSED') return;
-                setClientState('SYN_SENT');
-                sendPacket('SYN', 'client');
-            };
-
-            const closeConnection = () => {
-                if (clientState !== 'ESTABLISHED') return;
-                setClientState('FIN_WAIT_1');
-                sendPacket('FIN', 'client');
-            };
-
-            const reset = () => {
-                setClientState('CLOSED');
-                setServerState('LISTEN');
-                setPackets([]);
-                setLogs([]);
-                addLog('System', 'Simulation Reset', 'info');
-            };
-
-            return (
-                <div className="flex flex-col h-full">
-                    {/* Header */}
-                    <header className="bg-slate-900 border-b border-slate-800 px-8 py-4 flex items-center justify-between shrink-0 shadow-lg z-30">
-                        <div className="flex items-center gap-3">
-                            <div className="bg-indigo-600 p-2 rounded-lg text-white shadow-[0_0_15px_rgba(79,70,229,0.4)]">
-                                <IconActivity />
-                            </div>
-                            <div>
-                                <h1 className="text-xl font-bold text-slate-100 tracking-tight">Handshake Lab</h1>
-                                <p className="text-xs text-slate-400 font-medium">TCP State Machine Visualizer</p>
-                            </div>
-                        </div>
-                        <button 
-                            onClick={reset}
-                            className="flex items-center gap-2 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-transparent hover:border-slate-700"
-                        >
-                            <IconRefresh /> Reset Simulation
-                        </button>
-                    </header>
-
-                    {/* Main Stage */}
-                    <main className="flex-1 bg-slate-950 relative flex flex-col items-center justify-center p-8 overflow-hidden">
-                        
-                        {/* Interactive Zone */}
-                        <div className="w-full max-w-6xl flex items-center justify-between gap-8 mb-12 relative">
-                            
-                            {/* Client Node */}
-                            <div className="w-72 bg-slate-900 rounded-2xl shadow-2xl border border-slate-800 p-1 relative group transition-transform hover:-translate-y-1 duration-500">
-                                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-t-2xl opacity-80"></div>
-                                <div className="p-6 flex flex-col items-center text-center">
-                                    <div className="w-20 h-20 bg-slate-800/50 rounded-2xl flex items-center justify-center mb-4 text-indigo-400 border border-slate-700/50 shadow-inner">
-                                        <IconMonitor />
-                                    </div>
-                                    <h2 className="text-lg font-bold text-slate-200">Client</h2>
-                                    <p className="text-xs text-slate-500 font-mono mb-6">192.168.1.10:54321</p>
-                                    <div className="w-full">
-                                        <StateBadge state={clientState} />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Connection Layer */}
-                            <div className="flex-1 relative flex flex-col items-center justify-center min-h-[200px]">
-                                
-                                {/* Cable Graphic */}
-                                <div className="w-full h-2 bg-slate-800 rounded-full relative overflow-hidden mb-8 shadow-inner border border-slate-800/50">
-                                    {clientState === 'ESTABLISHED' && (
-                                        <div className="absolute inset-0 cable-flow w-full h-full"></div>
-                                    )}
-                                </div>
-
-                                {/* Packet Animation Layer (Absolute) */}
-                                <div className="absolute inset-x-0 top-1/2 -translate-y-[calc(50%+1rem)] h-20 pointer-events-none">
-                                    {packets.map(p => p.status === 'flying' && (
-                                        <Packet key={p.id} {...p} />
-                                    ))}
-                                </div>
-
-                                {/* Action Buttons */}
-                                <div className="flex gap-4 z-20">
-                                    <button 
-                                        onClick={startConnection}
-                                        disabled={clientState !== 'CLOSED'}
-                                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold shadow-lg transition-all transform active:scale-95 border
-                                            ${clientState === 'CLOSED' 
-                                                ? 'bg-indigo-600 text-white border-indigo-500 hover:bg-indigo-500 hover:shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:-translate-y-0.5 cursor-pointer' 
-                                                : 'bg-slate-800 text-slate-600 border-slate-700 cursor-not-allowed shadow-none'}`}
-                                    >
-                                        <IconPlay /> Initialize
-                                    </button>
-
-                                    <button 
-                                        onClick={closeConnection}
-                                        disabled={clientState !== 'ESTABLISHED'}
-                                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold shadow-lg transition-all transform active:scale-95 border
-                                            ${clientState === 'ESTABLISHED' 
-                                                ? 'bg-rose-600 text-white border-rose-500 hover:bg-rose-500 hover:shadow-[0_0_20px_rgba(225,29,72,0.3)] hover:-translate-y-0.5 cursor-pointer' 
-                                                : 'bg-slate-800 text-slate-600 border-slate-700 cursor-not-allowed shadow-none'}`}
-                                    >
-                                        <IconSquare /> Terminate
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Server Node */}
-                            <div className="w-72 bg-slate-900 rounded-2xl shadow-2xl border border-slate-800 p-1 relative group transition-transform hover:-translate-y-1 duration-500">
-                                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-t-2xl opacity-80"></div>
-                                <div className="p-6 flex flex-col items-center text-center">
-                                    <div className="w-20 h-20 bg-slate-800/50 rounded-2xl flex items-center justify-center mb-4 text-emerald-400 border border-slate-700/50 shadow-inner">
-                                        <IconServer />
-                                    </div>
-                                    <h2 className="text-lg font-bold text-slate-200">Server</h2>
-                                    <p className="text-xs text-slate-500 font-mono mb-6">203.0.113.5:80</p>
-                                    <div className="w-full">
-                                        <StateBadge state={serverState} />
-                                    </div>
-                                    <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] font-semibold text-emerald-400 bg-emerald-950/30 px-3 py-1.5 rounded-full border border-emerald-900/50">
-                                        <IconShield /> FIREWALL ACTIVE
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Status Message */}
-                        <div className="max-w-2xl text-center">
-                            <p className="text-slate-400 text-sm leading-relaxed bg-slate-900/80 backdrop-blur px-8 py-3 rounded-full border border-slate-800 inline-block shadow-lg">
-                                {clientState === 'CLOSED' && serverState === 'LISTEN' && "System Ready. Server is listening. Initiate connection to begin 3-Way Handshake."}
-                                {clientState === 'SYN_SENT' && "Client sent SYN. Waiting for Server SYN-ACK response."}
-                                {serverState === 'SYN_RCVD' && "Server acknowledged SYN. Establishing synchronization."}
-                                {clientState === 'ESTABLISHED' && serverState === 'ESTABLISHED' && "Tunnel Established. Data stream is now active."}
-                                {clientState.includes('FIN') && "Teardown initiated. Closing connection sequences."}
-                                {clientState === 'TIME_WAIT' && "Client waiting (2MSL) for stray packets before full closure."}
-                            </p>
-                        </div>
-
-                    </main>
-
-                    {/* Console/Logs Footer */}
-                    <footer className="h-64 bg-slate-900 border-t border-slate-800 flex flex-col shrink-0">
-                        <div className="px-4 py-2 bg-slate-950 border-b border-slate-800 flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
-                                <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">System Monitor</span>
-                            </div>
-                            <span className="text-[10px] text-slate-600 font-mono">/var/log/tcp_events.log</span>
-                        </div>
-                        <div className="flex-1 overflow-y-auto p-4 font-mono text-sm terminal-scroll flex flex-col-reverse bg-[#0b1120]">
-                            {logs.length === 0 && <div className="text-slate-700 italic text-center mt-10">-- No events recorded --</div>}
-                            {logs.map(log => (
-                                <div key={log.id} className="mb-1.5 flex gap-3 text-slate-400 hover:text-slate-200 transition-colors">
-                                    <span className="text-slate-600 shrink-0 select-none">[{log.timestamp}]</span>
-                                    <span className={`w-16 shrink-0 font-bold ${log.source === 'Server' ? 'text-emerald-500' : log.source === 'Client' ? 'text-indigo-400' : 'text-slate-500'}`}>{log.source}</span>
-                                    <span className={`
-                                        ${log.type === 'success' ? 'text-emerald-400' : ''}
-                                        ${log.type === 'warning' ? 'text-amber-400' : ''}
-                                        ${log.type === 'error' ? 'text-rose-400' : ''}
-                                    `}>
-                                        {log.source === 'Client' || log.source === 'Server' ? '> ' : ''}{log.message}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </footer>
+            <div class="topo-container" id="topo-container">
+                <svg id="svg-lines"></svg>
+                
+                <div class="packet" id="packet">
+                    <div class="pkt-flag" id="pkt-flag">SYN</div>
+                    <div class="pkt-meta" id="pkt-meta">Seq=0</div>
                 </div>
-            );
+
+                <div class="node" id="node-client">
+                    <span class="node-icon">💻</span>
+                    <span class="node-name">Client</span>
+                    <div class="node-state" id="state-client">CLOSED</div>
+                    
+                    <table class="data-table">
+                        <tr><th>My Seq (ISN)</th><td id="c-seq">--</td></tr>
+                        <tr><th>Next Ack</th><td id="c-ack">--</td></tr>
+                    </table>
+                </div>
+
+                <div class="node" id="node-server">
+                    <span class="node-icon">🗄️</span>
+                    <span class="node-name">Server</span>
+                    <div class="node-state" id="state-server" style="color: var(--c-ack); border-color: var(--c-ack);">LISTEN</div>
+                    
+                    <table class="data-table">
+                        <tr><th>My Seq (ISN)</th><td id="s-seq">--</td></tr>
+                        <tr><th>Next Ack</th><td id="s-ack">--</td></tr>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <span>📡 Socket Telemetry</span>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span style="color: var(--text-muted);">Simulator ready. Server process is active and in <span class="log-state">LISTEN</span> state on Port 443.</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- State ---
+        let currentStep = 0;
+        let isAnimating = false;
+        
+        // Random Initial Sequence Numbers
+        let isnClient = 0;
+        let isnServer = 0;
+
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const svg = document.getElementById('svg-lines');
+        const packet = document.getElementById('packet');
+        const pktFlag = document.getElementById('pkt-flag');
+        const pktMeta = document.getElementById('pkt-meta');
+        
+        const btnNext = document.getElementById('btn-next');
+        const consoleEl = document.getElementById('console');
+
+        const nodeClient = document.getElementById('node-client');
+        const nodeServer = document.getElementById('node-server');
+        
+        const stateClient = document.getElementById('state-client');
+        const stateServer = document.getElementById('state-server');
+        
+        const uiCSeq = document.getElementById('c-seq');
+        const uiCAck = document.getElementById('c-ack');
+        const uiSSeq = document.getElementById('s-seq');
+        const uiSAck = document.getElementById('s-ack');
+
+        // --- Init ---
+        function generateISN() {
+            return Math.floor(Math.random() * 8000) + 1000;
         }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<TcpHandshakeLab />);
+        // --- Animation Engine ---
+        function getCenter(el) {
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) + (elRect.width / 2),
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function drawLines() {
+            svg.setAttribute('width', topo.clientWidth);
+            svg.setAttribute('height', topo.clientHeight);
+            svg.innerHTML = ''; 
+            
+            const p1 = getCenter(nodeClient);
+            const p2 = getCenter(nodeServer);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+            line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+            line.setAttribute('class', 'line');
+            svg.appendChild(line);
+        }
+
+        const resizeObserver = new ResizeObserver(() => drawLines());
+        resizeObserver.observe(topo);
+        setTimeout(drawLines, 100);
+
+        function movePacket(fromEl, toEl, duration, flag, meta, colorClass) {
+            return new Promise(resolve => {
+                const start = getCenter(fromEl);
+                const end = getCenter(toEl);
+                
+                pktFlag.innerText = flag;
+                pktMeta.innerText = meta;
+                
+                packet.className = `packet pkt-${colorClass}`;
+                packet.style.transition = 'none';
+                packet.style.left = start.x + 'px';
+                packet.style.top = start.y + 'px';
+                packet.style.opacity = 1;
+                
+                packet.offsetHeight; // reflow
+
+                packet.style.transition = `left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;
+                packet.style.left = end.x + 'px';
+                packet.style.top = end.y + 'px';
+
+                setTimeout(resolve, duration);
+            });
+        }
+
+        // --- Logic ---
+        function log(msg) {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span>${msg}</span>`;
+            consoleEl.appendChild(div);
+            requestAnimationFrame(() => { consoleEl.scrollTop = consoleEl.scrollHeight; });
+        }
+
+        function updateNodeState(node, uiEl, stateStr, color) {
+            uiEl.innerText = stateStr;
+            uiEl.style.color = `var(--${color})`;
+            uiEl.style.borderColor = `var(--${color})`;
+            node.style.borderColor = `var(--${color})`;
+            node.classList.add('active');
+            setTimeout(() => node.classList.remove('active'), 500);
+        }
+
+        async function nextStep() {
+            if (isAnimating) return;
+            isAnimating = true;
+            btnNext.disabled = true;
+
+            if (currentStep === 0) {
+                // STEP 1: CLIENT SENDS SYN
+                isnClient = generateISN();
+                uiCSeq.innerText = isnClient;
+                
+                updateNodeState(nodeClient, stateClient, "SYN_SENT", "warning");
+                log(`<span class="log-c">[Client]</span> Generates ISN (${isnClient}) and initiates connection.`);
+                log(`<span class="log-c">[Client]</span> State changes to <span class="log-state">SYN_SENT</span>. Sends <span class="log-syn">SYN</span> packet.`);
+
+                await movePacket(nodeClient, nodeServer, 1500, "SYN", `Seq=${isnClient}`, "syn");
+                packet.style.opacity = 0;
+
+                uiSAck.innerText = isnClient + 1; // Server anticipates next byte
+                log(`<span class="log-s">[Server]</span> Receives SYN. Calculates Ack Number (${isnClient} + 1 = ${isnClient + 1}).`);
+                
+                document.getElementById('task-1').classList.add('completed');
+                btnNext.innerText = "Server: Send SYN-ACK";
+                btnNext.style.background = "var(--c-synack)";
+                btnNext.style.borderColor = "var(--c-synack)";
+                currentStep++;
+            } 
+            else if (currentStep === 1) {
+                // STEP 2: SERVER SENDS SYN-ACK
+                isnServer = generateISN();
+                uiSSeq.innerText = isnServer;
+
+                updateNodeState(nodeServer, stateServer, "SYN_RCVD", "warning");
+                log(`<span class="log-s">[Server]</span> Generates its own ISN (${isnServer}).`);
+                log(`<span class="log-s">[Server]</span> State changes to <span class="log-state">SYN_RCVD</span>. Sends <span class="log-synack">SYN-ACK</span> packet.`);
+
+                await movePacket(nodeServer, nodeClient, 1500, "SYN-ACK", `Seq=${isnServer} Ack=${isnClient+1}`, "synack");
+                packet.style.opacity = 0;
+
+                uiCAck.innerText = isnServer + 1;
+                log(`<span class="log-c">[Client]</span> Receives SYN-ACK. Verifies Ack number matches its expected Seq.`);
+                
+                updateNodeState(nodeClient, stateClient, "ESTABLISHED", "c-ack");
+                log(`<span class="log-c">[Client]</span> State changes to <span class="log-state">ESTABLISHED</span>. Socket is ready for writing.`);
+
+                document.getElementById('task-2').classList.add('completed');
+                btnNext.innerText = "Client: Send ACK";
+                btnNext.style.background = "var(--c-ack)";
+                btnNext.style.borderColor = "var(--c-ack)";
+                currentStep++;
+            }
+            else if (currentStep === 2) {
+                // STEP 3: CLIENT SENDS ACK
+                log(`<span class="log-c">[Client]</span> Acknowledges Server's ISN (${isnServer} + 1 = ${isnServer + 1}).`);
+                log(`<span class="log-c">[Client]</span> Sends final <span class="log-ack">ACK</span> packet.`);
+
+                await movePacket(nodeClient, nodeServer, 1500, "ACK", `Seq=${isnClient+1} Ack=${isnServer+1}`, "ack");
+                packet.style.opacity = 0;
+
+                updateNodeState(nodeServer, stateServer, "ESTABLISHED", "c-ack");
+                log(`<span class="log-s">[Server]</span> Receives ACK. Verification successful.`);
+                log(`<span class="log-s">[Server]</span> State changes to <span class="log-state">ESTABLISHED</span>. Connection is fully open.`);
+
+                document.getElementById('task-3').classList.add('completed');
+                btnNext.innerText = "Handshake Complete";
+                btnNext.disabled = true;
+                btnNext.style.background = "var(--bg-panel)";
+                btnNext.style.borderColor = "var(--border)";
+                btnNext.style.color = "var(--text-muted)";
+                currentStep++;
+            }
+
+            isAnimating = false;
+            if (currentStep < 3) btnNext.disabled = false;
+        }
+
+        function resetSim() {
+            currentStep = 0;
+            isAnimating = false;
+            packet.style.opacity = 0;
+            
+            isnClient = 0;
+            isnServer = 0;
+            uiCSeq.innerText = "--";
+            uiCAck.innerText = "--";
+            uiSSeq.innerText = "--";
+            uiSAck.innerText = "--";
+
+            nodeClient.style.borderColor = "var(--border)";
+            nodeServer.style.borderColor = "var(--border)";
+
+            stateClient.innerText = "CLOSED";
+            stateClient.style.color = "var(--text-muted)";
+            stateClient.style.borderColor = "var(--border)";
+
+            stateServer.innerText = "LISTEN";
+            stateServer.style.color = "var(--c-ack)";
+            stateServer.style.borderColor = "var(--c-ack)";
+
+            document.querySelectorAll('.task-item').forEach(t => t.classList.remove('completed'));
+            
+            consoleEl.innerHTML = `<div class="log-entry"><span class="log-time">[SYS]</span><span class="log-msg" style="color:var(--text-muted)">Simulator reset. Server process in <span class="log-state">LISTEN</span> state.</span></div>`;
+            
+            btnNext.innerText = "Start Handshake";
+            btnNext.style.background = "var(--c-syn)";
+            btnNext.style.borderColor = "var(--c-syn)";
+            btnNext.style.color = "#000";
+            btnNext.disabled = false;
+        }
+
     </script>
 </body>
 </html>

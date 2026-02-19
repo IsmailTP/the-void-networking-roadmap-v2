@@ -4,14 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
-    <!-- SEO METADATA -->
     <meta name="description" content="OSI & TCP/IP Models: Data encapsulation, the 3-way handshake, and mapping cyber attacks to network layers.">
     <meta name="keywords" content="OSI model, TCP/IP, encapsulation, 3-way handshake, network security, packet analysis">
     <meta name="author" content="The Void">
     
     <title>The Void | OSI & TCP/IP Models</title>
     
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
@@ -198,6 +196,8 @@
 
         h3 { font-size: 1.3rem; margin: 30px 0 10px; color: var(--text-main); }
         p { margin-bottom: 20px; color: var(--text-muted); font-size: 1.05rem; }
+        ul, ol { margin-bottom: 20px; padding-left: 20px; color: var(--text-muted); }
+        li { margin-bottom: 10px; }
 
         /* --- SPECIAL BOXES --- */
         .hackers-note {
@@ -219,6 +219,7 @@
             gap: 15px;
         }
         .sc-content h4 { color: var(--warning); margin-bottom: 5px; font-size: 1rem; }
+        .sc-content p { margin: 0; font-size: 0.9rem; }
 
         .mini-lab {
             background: rgba(34, 197, 94, 0.05);
@@ -331,16 +332,27 @@
                     <a href="#tcp-udp">3. TCP vs UDP</a>
                     <a href="#handshake">4. The 3-Way Handshake</a>
                     <a href="#attacks">5. Layer-Based Attacks</a>
+                    <a href="#tcpip">6. OSI vs TCP/IP</a>
+                    <a href="#selftest">🧠 Knowledge Check</a>
                     <a href="#recap">📌 Module Recap</a>
                 </div>
             </aside>
 
             <main>
-                <!-- 1. OSI Model -->
                 <section id="osi">
                     <h2>1. The OSI Model</h2>
-                    <a href="/sim/osi.html" class="btn-sim">Launch OSI Visualizer</a>
+                    <a href="../sim/osi.html" class="btn-sim">Launch OSI Visualizer</a>
                     <p>The OSI (Open Systems Interconnection) model is a 7-layer framework used to describe how data moves from one device to another.</p>
+
+                    <h3>Why the OSI Model Exists</h3>
+                    <p>The OSI model is not a protocol itself — it is a conceptual framework. It was created to standardize how vendors build networking hardware and software.</p>
+                    <p>Instead of one giant system handling communication, responsibilities are divided into layers. Each layer solves a specific problem.</p>
+                    
+                                        
+                    <div class="hackers-note">
+                        <h4>🧠 Analyst Mindset</h4>
+                        <p>When troubleshooting or attacking a system, always ask: "Which layer is failing?" Misconfiguration at one layer cannot be solved at another.</p>
+                    </div>
 
                     <div class="osi-stack">
                         <div class="osi-layer"><span class="layer-n">L7</span><span class="layer-name">Application</span><span class="layer-unit">Data</span></div>
@@ -352,13 +364,31 @@
                         <div class="osi-layer"><span class="layer-n">L1</span><span class="layer-name">Physical</span><span class="layer-unit">Bits</span></div>
                     </div>
 
+                    <h3>Layer Breakdown (What Each Actually Does)</h3>
+                    <ul>
+                        <li><strong>Layer 7 – Application:</strong> User-facing protocols (HTTP, FTP, DNS).</li>
+                        <li><strong>Layer 6 – Presentation:</strong> Encryption, compression (SSL/TLS).</li>
+                        <li><strong>Layer 5 – Session:</strong> Maintains communication sessions.</li>
+                        <li><strong>Layer 4 – Transport:</strong> Controls reliability (TCP/UDP, ports).</li>
+                        <li><strong>Layer 3 – Network:</strong> Logical addressing (IP routing).</li>
+                        <li><strong>Layer 2 – Data Link:</strong> MAC addressing, switching.</li>
+                        <li><strong>Layer 1 – Physical:</strong> Electrical signals, cables, radio waves.</li>
+                    </ul>
+
+                    <h3>Troubleshooting by Layer</h3>
+                    <ul>
+                        <li>No link light? → <strong>Layer 1 issue.</strong></li>
+                        <li>Connected but no internet? → <strong>Layer 3 routing issue.</strong></li>
+                        <li>Website not loading but ping works? → <strong>Layer 7 problem.</strong></li>
+                    </ul>
+                    <p>Good analysts isolate problems layer by layer.</p>
+
                     <div class="hackers-note">
                         <h4>Mnemonic Tool</h4>
                         <p>Remember it from bottom (L1) to top (L7): <strong>P</strong>lease <strong>D</strong>o <strong>N</strong>ot <strong>T</strong>hrow <strong>S</strong>ausage <strong>P</strong>izza <strong>A</strong>way.</p>
                     </div>
                 </section>
 
-                <!-- 2. Encapsulation -->
                 <section id="encapsulation">
                     <h2>2. Data Encapsulation</h2>
                     <p>As data travels down the layers, each layer adds a "Header" (like an envelope). This process is called <strong>Encapsulation</strong>. When the receiver gets it, they <strong>De-encapsulate</strong> it.</p>
@@ -371,6 +401,29 @@
                         <span style="color: #64748b;">^--- The "Frame" that actually hits the wire ---^</span>
                     </div>
 
+                    <h3>Encapsulation Flow Example</h3>
+                    <ol>
+                        <li>You type a URL in your browser (Layer 7).</li>
+                        <li>Data is encrypted (Layer 6).</li>
+                        <li>A session is established (Layer 5).</li>
+                        <li>TCP adds port numbers (Layer 4).</li>
+                        <li>IP adds source/destination IP (Layer 3).</li>
+                        <li>Ethernet adds MAC addresses (Layer 2).</li>
+                        <li>Bits are transmitted over wire or Wi-Fi (Layer 1).</li>
+                    </ol>
+                    <p>At the receiver side, this process is reversed (De-encapsulation).</p>
+
+                    <h3>Real Packet Example (HTTP Request)</h3>
+                    <div class="terminal">
+                        <div class="terminal-header"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+                        Ethernet Header (MAC) <br>
+                        IP Header (Src: 192.168.1.10 → Dest: 142.250.183.14) <br>
+                        TCP Header (Src Port: 49152 → Dest Port: 80) <br>
+                        HTTP Payload: GET /index.html HTTP/1.1
+                    </div>
+                    <p>This shows how a simple web request is layered. Each layer adds its own control information.</p>
+                    
+                                        
                     <div class="security-check">
                         <div class="sc-content">
                             <h4>🛡️ Deep Packet Inspection (DPI)</h4>
@@ -379,7 +432,6 @@
                     </div>
                 </section>
 
-                <!-- 3. TCP vs UDP -->
                 <section id="tcp-udp">
                     <h2>3. TCP vs UDP</h2>
                     <p>The Transport Layer (L4) decides how to send data. It's a choice between <strong>Reliability</strong> and <strong>Speed</strong>.</p>
@@ -397,12 +449,37 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <h3>When to Use Each</h3>
+                    <ul>
+                        <li><strong>TCP:</strong> When data integrity matters (Web browsing, SSH, file transfer).</li>
+                        <li><strong>UDP:</strong> When speed matters more than reliability (Gaming, VoIP, Streaming).</li>
+                    </ul>
+
+                    <h3>Understanding Port Numbers</h3>
+                    <p>Ports allow multiple services to run on the same IP address.</p>
+                    <ul>
+                        <li><strong>Port 80</strong> → HTTP</li>
+                        <li><strong>Port 443</strong> → HTTPS</li>
+                        <li><strong>Port 22</strong> → SSH</li>
+                        <li><strong>Port 53</strong> → DNS</li>
+                    </ul>
+                    
+                    
+                    <div class="hackers-note">
+                        <h4>🎯 Recon Insight</h4>
+                        <p>Port scanning reveals which services are exposed. Open ports define your attack surface.</p>
+                    </div>
+                    
+                    <div class="hackers-note">
+                        <h4>⚔️ Attack Surface</h4>
+                        <p>Because UDP has no handshake, it is commonly abused in amplification attacks (e.g., DNS amplification).</p>
+                    </div>
                 </section>
 
-                <!-- 4. Handshake -->
                 <section id="handshake">
                     <h2>4. The 3-Way Handshake</h2>
-                    <a href="/sim/handshake.html" class="btn-sim">Launch Handshake Sim</a>
+                    <a href="../sim/handshake.html" class="btn-sim">Launch Handshake Sim</a>
                     <p>Before TCP sends any real data, it performs a 3-step greeting to ensure both sides are ready.</p>
 
                     <div class="terminal">
@@ -412,13 +489,34 @@
                         3. Client -> [ACK] -> Server <span style="color:var(--text-muted)">(Understood, Acknowledged)</span>
                     </div>
 
+                                        
                     <div class="hackers-note">
                         <h4>💀 SYN Flood Attack</h4>
                         <p>Hackers send thousands of [SYN] packets but never send the final [ACK]. This leaves the server's memory full of "half-open" connections, causing a Denial of Service (DoS).</p>
                     </div>
+
+                    <h3>Why the Handshake Matters</h3>
+                    <p>The handshake ensures:</p>
+                    <ul>
+                        <li>Both sides agree on sequence numbers.</li>
+                        <li>Both sides are ready to receive data.</li>
+                        <li>The connection is legitimate.</li>
+                    </ul>
+                    <p>If this process is interrupted, connections fail.</p>
+
+                    <h3>Sequence Numbers Explained</h3>
+                    <p>Each SYN packet includes a random sequence number. The server replies with its own sequence number plus acknowledgment of the client’s number.</p>
+                    <p>This prevents packet replay and ensures ordered delivery.</p>
+
+                    
+                    <div class="security-check">
+                        <div class="sc-content">
+                            <h4>🔍 Blue Team Insight</h4>
+                            <p>Unusual numbers of SYN packets without ACK responses may indicate scanning or DoS attempts.</p>
+                        </div>
+                    </div>
                 </section>
 
-                <!-- 5. Attacks -->
                 <section id="attacks">
                     <h2>5. Layer-Based Attacks</h2>
                     <p>Hackers target specific layers depending on their goal. Knowing where an attack lives helps you defend against it.</p>
@@ -437,6 +535,23 @@
                         </table>
                     </div>
 
+                    <h3>Defense Strategy by Layer</h3>
+                    <ul>
+                        <li><strong>L7:</strong> Web Application Firewall (WAF)</li>
+                        <li><strong>L4:</strong> Stateful Firewalls</li>
+                        <li><strong>L3:</strong> Router ACLs, IP filtering</li>
+                        <li><strong>L2:</strong> Port Security, ARP Inspection</li>
+                    </ul>
+
+                    <h3>Stateful vs Stateless Security</h3>
+                    <ul>
+                        <li><strong>Stateless Firewall:</strong> Checks packets individually.</li>
+                        <li><strong>Stateful Firewall:</strong> Tracks connection state (e.g., completed handshake).</li>
+                    </ul>
+                    <p>Stateful inspection prevents spoofed packets from bypassing filters.</p>
+
+                    <p>Security is strongest when protection exists at multiple layers.</p>
+
                     <div class="mini-lab">
                         <h4>🧪 Mini Exercise</h4>
                         <p>Run a "Stealth Scan" using Nmap: <code>sudo nmap -sS [target-ip]</code>.<br>
@@ -444,7 +559,52 @@
                     </div>
                 </section>
 
-                <!-- RECAP -->
+                <section id="tcpip">
+                    <h2>6. OSI vs TCP/IP</h2>
+                    <p>The OSI model has 7 layers. The TCP/IP model has 4 layers and is used in real-world networking.</p>
+
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>OSI Model</th>
+                                    <th>TCP/IP Model</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Application, Presentation, Session</td>
+                                    <td>Application</td>
+                                </tr>
+                                <tr>
+                                    <td>Transport</td>
+                                    <td>Transport</td>
+                                </tr>
+                                <tr>
+                                    <td>Network</td>
+                                    <td>Internet</td>
+                                </tr>
+                                <tr>
+                                    <td>Data Link + Physical</td>
+                                    <td>Network Access</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="selftest">
+                    <h2>🧠 Knowledge Check</h2>
+                    <ul>
+                        <li>Which OSI layer is responsible for encryption?</li>
+                        <li>Why does UDP not require a handshake?</li>
+                        <li>At which layer does ARP operate?</li>
+                        <li>What happens if Layer 3 fails but Layer 2 works?</li>
+                        <li>Why are SYN floods effective?</li>
+                    </ul>
+                </section>
+
                 <section id="recap" style="border-bottom: none;">
                     <div class="recap-box" style="background: var(--bg-card); padding: 30px; border-radius: var(--radius); border: 1px solid var(--border);">
                         <h3>📌 Module Recap</h3>
@@ -457,7 +617,6 @@
                     </div>
                 </section>
 
-                <!-- FOOTER NAV -->
                 <div class="module-footer">
                     <a href="01-basics.html" class="back-link">← Previous Module</a>
                     <div>

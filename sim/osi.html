@@ -3,324 +3,603 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Void | OSI Encapsulation Visualizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <title>The Void | OSI Model Visualizer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&family=Poppins:wght@600&display=swap');
+        /* --- CORE THEME --- */
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-dark: #0d1117;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Layer Colors */
+            --l7-color: #3b82f6; /* Blue - App/Pres/Sess */
+            --l4-color: #f59e0b; /* Orange - Transport */
+            --l3-color: #22c55e; /* Green - Network */
+            --l2-color: #8b5cf6; /* Purple - Data Link */
+            --l1-color: #ef4444; /* Red - Physical */
+            
+            --info: #0ea5e9;
+            --border: #334155;
+
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --font-head: 'Poppins', sans-serif;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         
-        body { font-family: 'Inter', sans-serif; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
-        .font-head { font-family: 'Poppins', sans-serif; }
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
         
-        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .brand { font-family: var(--font-head); font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
         
-        .packet-glow { box-shadow: 0 0 20px rgba(59, 130, 246, 0.2); }
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            color: var(--text-main);
+            border-color: var(--info);
+            background: rgba(14, 165, 233, 0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            background: rgba(30, 41, 59, 0.8);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .mission-title { color: var(--info); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; margin-bottom: 5px; }
         
-        /* Custom Scrollbar for dark theme */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .theory-box {
+            background: rgba(0,0,0,0.2);
+            border-left: 3px solid var(--l4-color);
+            padding: 10px;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .task-list { list-style: none; margin-bottom: 15px; }
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .task-item.completed { border-color: var(--l3-color); background: rgba(34, 197, 94, 0.1); color: var(--l3-color); }
+        .task-checkbox {
+            width: 16px; height: 16px; border: 2px solid var(--text-muted); border-radius: 3px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .task-item.completed .task-checkbox { background: var(--l3-color); border-color: var(--l3-color); }
+        .task-item.completed .task-checkbox::after { content: '✓'; color: #000; font-size: 10px; font-weight: bold; }
+
+        .generator-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 15px;
+            margin-top: auto;
+        }
+        
+        .btn-action {
+            display: block; width: 100%; background: var(--info); border: 1px solid var(--info);
+            color: #000; padding: 12px; border-radius: 4px; font-weight: bold;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.9rem; transition: 0.2s;
+            animation: pulse-btn 2s infinite;
+        }
+        .btn-action:hover { box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); transform: translateY(-1px); animation: none; }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-panel); color: var(--text-muted); border-color: var(--border); box-shadow: none; transform: none; animation: none; }
+
+        .btn-reset {
+            display: block; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px; border-radius: 4px; margin-top: 10px;
+            cursor: pointer; text-align: center; font-family: var(--font-ui); font-size: 0.8rem; transition: 0.2s;
+        }
+        .btn-reset:hover { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        @keyframes pulse-btn { 0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); } }
+
+        /* --- VISUALIZER AREA --- */
+        .visualizer-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .topo-container {
+            flex: 1.8;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 20px 40px;
+        }
+
+        /* OSI Stacks */
+        .osi-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 220px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .stack-title {
+            text-align: center; font-family: var(--font-head); font-weight: bold;
+            color: var(--text-main); margin-bottom: 10px; letter-spacing: 1px;
+            border-bottom: 1px solid var(--border); padding-bottom: 5px;
+        }
+
+        .layer {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-left: 5px solid transparent;
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        /* Layer Color Coding */
+        .layer.l7, .layer.l6, .layer.l5 { border-left-color: var(--l7-color); }
+        .layer.l4 { border-left-color: var(--l4-color); }
+        .layer.l3 { border-left-color: var(--l3-color); }
+        .layer.l2 { border-left-color: var(--l2-color); }
+        .layer.l1 { border-left-color: var(--l1-color); }
+
+        .layer.active {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            box-shadow: 0 0 15px rgba(255,255,255,0.1);
+            transform: scale(1.02);
+            font-weight: bold;
+        }
+
+        .layer.l7.active, .layer.l6.active, .layer.l5.active { border-color: var(--l7-color); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
+        .layer.l4.active { border-color: var(--l4-color); box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
+        .layer.l3.active { border-color: var(--l3-color); box-shadow: 0 0 15px rgba(34, 197, 94, 0.3); }
+        .layer.l2.active { border-color: var(--l2-color); box-shadow: 0 0 15px rgba(139, 92, 246, 0.3); }
+        .layer.l1.active { border-color: var(--l1-color); box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+
+        /* The Wire */
+        .the-wire {
+            position: absolute;
+            bottom: 60px;
+            left: 200px;
+            right: 200px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            z-index: 1;
+        }
+        .the-wire::after {
+            content: 'Physical Medium (Ethernet / Fiber)';
+            position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+            font-family: var(--font-code); font-size: 0.7rem; color: var(--text-muted); white-space: nowrap;
+        }
+
+        /* Animated Protocol Data Unit (PDU) */
+        .pdu-container {
+            position: absolute;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            transition: left 0.5s ease, top 0.5s ease;
+            opacity: 0;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .pdu-block {
+            padding: 5px 8px;
+            font-family: var(--font-code);
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #000;
+            border-radius: 3px;
+            white-space: nowrap;
+            animation: popIn 0.3s ease-out forwards;
+        }
+        
+        .pdu-data { background: var(--l7-color); color: #fff; }
+        .pdu-l4 { background: var(--l4-color); }
+        .pdu-l3 { background: var(--l3-color); }
+        .pdu-l2 { background: var(--l2-color); color: #fff; }
+        .pdu-l2-trail { background: var(--l2-color); color: #fff; }
+        .pdu-bits { background: var(--l1-color); color: #fff; letter-spacing: 2px; }
+
+        @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* --- CONSOLE / TELEMETRY --- */
+        .console-wrapper {
+            flex: 1; min-height: 0; background: var(--bg-dark); border-top: 1px solid var(--border);
+            display: flex; flex-direction: column;
+        }
+        .console-header {
+            padding: 8px 20px; background: #161b22; border-bottom: 1px solid var(--border);
+            font-family: var(--font-code); font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;
+        }
+        .pdu-legend { display: flex; gap: 10px; font-size: 0.7rem; }
+        .pdu-legend span { padding: 2px 6px; border-radius: 3px; color: #000; font-weight: bold; }
+        
+        .console-output {
+            flex: 1; padding: 20px; overflow-y: auto; font-family: var(--font-code); font-size: 0.85rem; line-height: 1.6;
+            min-height: 0; /* CRITICAL FIX */
+        }
+        .log-entry { margin-bottom: 8px; display: flex; gap: 10px; }
+        .log-time { color: var(--text-muted); white-space: nowrap; }
+        .log-msg { flex: 1; }
+        
+        .c-sys { color: var(--text-muted); font-style: italic; }
+        .c-l7 { color: #60a5fa; }
+        .c-l4 { color: #fbbf24; }
+        .c-l3 { color: #4ade80; }
+        .c-l2 { color: #a78bfa; }
+        .c-l1 { color: #f87171; }
+
+        @media(max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-200 min-h-screen p-4 md:p-12">
+<body>
 
-    <div id="app" class="max-w-6xl mx-auto">
-        <!-- Content injected by JavaScript -->
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l2-4M22 12l-2 4"/><path d="M12 2v20"/><path d="M6 12a6 6 0 0 1 12 0"/></svg>
+            OSI Model Visualizer
+        </div>
+        <a href="../modules/02-osi-model.html" class="btn-back">← Back to Module</a>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="sidebar">
+            <div class="mission-title">Core Concept</div>
+            <div class="theory-box">
+                <strong>Encapsulation:</strong> Moving down the stack. Adding headers at each layer.<br><br>
+                <strong>De-encapsulation:</strong> Moving up the stack. Stripping headers to read the data.
+            </div>
+
+            <ul class="task-list">
+                <li class="task-item" id="task-1">
+                    <div class="task-checkbox"></div> Encapsulate Data (Sender)
+                </li>
+                <li class="task-item" id="task-2">
+                    <div class="task-checkbox"></div> Transmit across wire
+                </li>
+                <li class="task-item" id="task-3">
+                    <div class="task-checkbox"></div> De-encapsulate (Receiver)
+                </li>
+            </ul>
+
+            <div class="generator-box">
+                <button class="btn-action" id="btn-next" onclick="nextStep()">
+                    Start Transmission
+                </button>
+                <button class="btn-reset" onclick="resetSim()">
+                    Reset Simulator
+                </button>
+            </div>
+        </aside>
+
+        <main class="visualizer-wrapper">
+            
+            <div class="topo-container" id="topo-container">
+                
+                <div class="osi-stack" id="sender-stack">
+                    <div class="stack-title">SENDER</div>
+                    <div class="layer l7" id="s-7">7. Application</div>
+                    <div class="layer l6" id="s-6">6. Presentation</div>
+                    <div class="layer l5" id="s-5">5. Session</div>
+                    <div class="layer l4" id="s-4">4. Transport</div>
+                    <div class="layer l3" id="s-3">3. Network</div>
+                    <div class="layer l2" id="s-2">2. Data Link</div>
+                    <div class="layer l1" id="s-1">1. Physical</div>
+                </div>
+
+                <div class="the-wire" id="wire"></div>
+
+                <div class="osi-stack" id="receiver-stack">
+                    <div class="stack-title">RECEIVER</div>
+                    <div class="layer l7" id="r-7">7. Application</div>
+                    <div class="layer l6" id="r-6">6. Presentation</div>
+                    <div class="layer l5" id="r-5">5. Session</div>
+                    <div class="layer l4" id="r-4">4. Transport</div>
+                    <div class="layer l3" id="r-3">3. Network</div>
+                    <div class="layer l2" id="r-2">2. Data Link</div>
+                    <div class="layer l1" id="r-1">1. Physical</div>
+                </div>
+
+                <div class="pdu-container" id="pdu">
+                    </div>
+
+            </div>
+
+            <div class="console-wrapper">
+                <div class="console-header">
+                    <div>
+                        <div style="width:10px; height:10px; background:var(--info); border-radius:50%; display:inline-block; margin-right:5px;"></div>
+                        <span>Protocol Analysis Log</span>
+                    </div>
+                    <div class="pdu-legend">
+                        <span style="background: var(--l7-color); color:#fff;">DATA</span>
+                        <span style="background: var(--l4-color);">SEGMENT</span>
+                        <span style="background: var(--l3-color);">PACKET</span>
+                        <span style="background: var(--l2-color); color:#fff;">FRAME</span>
+                    </div>
+                </div>
+                <div class="console-output" id="console">
+                    <div class="log-entry">
+                        <span class="log-time">[SYS]</span>
+                        <span class="log-msg c-sys">OSI Simulator initialized. Click 'Start Transmission' to begin.</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
     </div>
 
     <script>
-        // --- Data Structure ---
-        const OSI_LAYERS = [
-            { id: 7, name: 'Application', pdu: 'Data', description: 'User interacts with the software. This is where data is generated.', action: 'Generates Data', protocols: 'HTTP, DNS, SSH', icon: 'monitor', color: 'bg-red-500', header: null },
-            { id: 6, name: 'Presentation', pdu: 'Data', description: 'Handles data formatting, encryption, and compression.', action: 'Formats/Encrypts', protocols: 'SSL/TLS, JPEG', icon: 'shield', color: 'bg-orange-500', header: null },
-            { id: 5, name: 'Session', pdu: 'Data', description: 'Manages the connection sessions between local and remote hosts.', action: 'Syncs Session', protocols: 'NetBIOS, RPC', icon: 'activity', color: 'bg-yellow-500', header: null },
-            { id: 4, name: 'Transport', pdu: 'Segment', description: 'Manages end-to-end communication and error correction.', action: 'Adds Port Numbers', protocols: 'TCP, UDP', icon: 'share-2', color: 'bg-green-500', header: 'L4 Header (Ports)' },
-            { id: 3, name: 'Network', pdu: 'Packet', description: 'Determines the best physical path for data (Routing).', action: 'Adds IP Addresses', protocols: 'IPv4, IPv6, ICMP', icon: 'globe', color: 'bg-blue-500', header: 'L3 Header (Source/Dest IP)' },
-            { id: 2, name: 'Data Link', pdu: 'Frame', description: 'Physically transfers data between nodes on the same segment.', action: 'Adds MAC Addresses', protocols: 'Ethernet, WiFi', icon: 'layers', color: 'bg-indigo-500', header: 'L2 Header (MAC)', trailer: 'FCS' },
-            { id: 1, name: 'Physical', pdu: 'Bits', description: 'The physical medium (cables, radio waves) that carries bits.', action: 'Converts to Signals', protocols: 'Fiber, Cat6, WiFi', icon: 'wifi', color: 'bg-purple-500', header: 'Preamble' }
+        // --- DOM Elements ---
+        const topo = document.getElementById('topo-container');
+        const pdu = document.getElementById('pdu');
+        const consoleEl = document.getElementById('console');
+        const btnNext = document.getElementById('btn-next');
+        
+        // --- State ---
+        let currentPhase = 0; // 0: Start, 1: Encap(7->1), 2: Wire, 3: De-encap(1->7), 4: Done
+        let currentLayer = 7;
+        let isAnimating = false;
+
+        const phases = [
+            { layer: 7, side: 's', pduClass: 'pdu-data', pduText: 'HTTP DATA', log: 'Application Layer generates an HTTP GET request.', logC: 'c-l7' },
+            { layer: 6, side: 's', pduClass: null, pduText: null, log: 'Presentation Layer encrypts data (TLS) and formats it.', logC: 'c-l7' },
+            { layer: 5, side: 's', pduClass: null, pduText: null, log: 'Session Layer establishes and maintains the communication link.', logC: 'c-l7' },
+            { layer: 4, side: 's', pduClass: 'pdu-l4', pduText: 'TCP', log: 'Transport Layer encapsulates data into a SEGMENT. Adds Source Port (53214) and Dest Port (443).', logC: 'c-l4' },
+            { layer: 3, side: 's', pduClass: 'pdu-l3', pduText: 'IP', log: 'Network Layer encapsulates segment into a PACKET. Adds Source IP (192.168.1.5) and Dest IP (8.8.8.8).', logC: 'c-l3' },
+            { layer: 2, side: 's', pduClass: 'pdu-l2', pduText: 'MAC', trailerText: 'FCS', log: 'Data Link Layer encapsulates packet into a FRAME. Adds Source/Dest MAC addresses and FCS trailer for error checking.', logC: 'c-l2' },
+            { layer: 1, side: 's', pduClass: 'pdu-bits', pduText: '01010110', log: 'Physical Layer converts the entire frame into electrical bits for transmission.', logC: 'c-l1' },
+            
+            { layer: 0, side: 'wire', pduClass: null, pduText: null, log: 'Data is transmitted across the physical medium.', logC: 'c-sys' },
+            
+            { layer: 1, side: 'r', pduClass: 'pdu-l2', pduText: 'MAC', log: 'Physical Layer receives electrical bits and converts them back into a Frame.', logC: 'c-l1' },
+            { layer: 2, side: 'r', pduClass: null, pduText: null, log: 'Data Link Layer checks Dest MAC address. Strips Ethernet header and FCS trailer, passes Packet up.', logC: 'c-l2' },
+            { layer: 3, side: 'r', pduClass: null, pduText: null, log: 'Network Layer checks Dest IP address. Strips IP header, passes Segment up.', logC: 'c-l3' },
+            { layer: 4, side: 'r', pduClass: null, pduText: null, log: 'Transport Layer checks Dest Port (443). Strips TCP header, passes Data up.', logC: 'c-l4' },
+            { layer: 5, side: 'r', pduClass: null, pduText: null, log: 'Session Layer manages the ongoing connection state.', logC: 'c-l7' },
+            { layer: 6, side: 'r', pduClass: null, pduText: null, log: 'Presentation Layer decrypts the TLS data back into raw HTTP.', logC: 'c-l7' },
+            { layer: 7, side: 'r', pduClass: null, pduText: null, log: 'Application Layer processes the HTTP request. Transmission successful.', logC: 'c-l7' }
         ];
 
-        // --- State Management ---
-        let state = {
-            currentLayer: 8, // 8 is the idle state (top)
-            autoPlay: false,
-            intervalId: null
-        };
+        // --- Core Functions ---
+        function log(msg, sourceClass = 'c-sys') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: "numeric", minute: "numeric", second: "numeric" });
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-msg ${sourceClass}">${msg}</span>`;
+            consoleEl.appendChild(div);
+            requestAnimationFrame(() => { consoleEl.scrollTop = consoleEl.scrollHeight; });
+        }
 
-        // --- Actions ---
-        function startAutoPlay() {
-            if (state.currentLayer === 1) reset();
-            else {
-                state.autoPlay = true;
-                if (state.currentLayer === 8) state.currentLayer = 7;
-                render();
+        function completeTask(taskId) {
+            document.getElementById(`task-${taskId}`).classList.add('completed');
+        }
+
+        function getCenterRight(elId) {
+            const el = document.getElementById(elId);
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.right - containerRect.left) + 20, // 20px padding right
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        function getCenterLeft(elId) {
+            const el = document.getElementById(elId);
+            const containerRect = topo.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            return {
+                x: (elRect.left - containerRect.left) - 20 - pdu.offsetWidth, // 20px padding left
+                y: (elRect.top - containerRect.top) + (elRect.height / 2)
+            };
+        }
+
+        async function nextStep() {
+            if (isAnimating || currentPhase >= phases.length) return;
+            isAnimating = true;
+            btnNext.disabled = true;
+
+            const step = phases[currentPhase];
+
+            // UI Active State Cleanup
+            document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+
+            if (step.side === 's') {
+                // SENDER SIDE (Encapsulation)
+                const node = document.getElementById(`s-${step.layer}`);
+                node.classList.add('active');
                 
-                if (state.intervalId) clearInterval(state.intervalId);
+                log(step.log, step.logC);
 
-                state.intervalId = setInterval(() => {
-                    if (state.currentLayer > 1) {
-                        state.currentLayer--;
-                        render();
-                    } else {
-                        state.autoPlay = false;
-                        clearInterval(state.intervalId);
-                        render();
+                const pos = getCenterRight(`s-${step.layer}`);
+                pdu.style.opacity = 1;
+                pdu.style.left = pos.x + 'px';
+                pdu.style.top = pos.y + 'px';
+
+                // Build PDU Visually
+                if (step.layer === 7) {
+                    pdu.innerHTML = `<div class="pdu-block pdu-data">HTTP DATA</div>`;
+                } else if (step.layer === 4 || step.layer === 3) {
+                    pdu.innerHTML = `<div class="pdu-block ${step.pduClass}">${step.pduText}</div>` + pdu.innerHTML;
+                } else if (step.layer === 2) {
+                    pdu.innerHTML = `<div class="pdu-block pdu-l2">MAC</div>` + pdu.innerHTML + `<div class="pdu-block pdu-l2-trail">FCS</div>`;
+                } else if (step.layer === 1) {
+                    pdu.innerHTML = `<div class="pdu-block pdu-bits">0101100101010011</div>`;
+                }
+
+                if (step.layer === 1) completeTask(1);
+
+            } else if (step.side === 'wire') {
+                // TRANSMISSION ACROSS WIRE
+                log(step.log, step.logC);
+                
+                // Move from L1 Sender to L1 Receiver
+                const endPos = getCenterLeft(`r-1`);
+                pdu.style.left = endPos.x + 'px';
+                pdu.style.top = endPos.y + 'px';
+                
+                await new Promise(r => setTimeout(r, 600)); // Travel time
+                completeTask(2);
+
+            } else if (step.side === 'r') {
+                // RECEIVER SIDE (De-encapsulation)
+                const node = document.getElementById(`r-${step.layer}`);
+                node.classList.add('active');
+                
+                log(step.log, step.logC);
+
+                const pos = getCenterLeft(`r-${step.layer}`);
+                pdu.style.left = pos.x + 'px';
+                pdu.style.top = pos.y + 'px';
+
+                // Strip PDU Visually
+                if (step.layer === 1) {
+                    // Convert bits back to Frame
+                    pdu.innerHTML = `<div class="pdu-block pdu-l2">MAC</div><div class="pdu-block pdu-l3">IP</div><div class="pdu-block pdu-l4">TCP</div><div class="pdu-block pdu-data">HTTP DATA</div><div class="pdu-block pdu-l2-trail">FCS</div>`;
+                } else if (step.layer === 2) {
+                    // Strip L2 (first and last child)
+                    if(pdu.children.length > 2) {
+                        pdu.removeChild(pdu.firstElementChild); // MAC
+                        pdu.removeChild(pdu.lastElementChild);  // FCS
                     }
-                }, 2200);
-            }
-        }
-
-        function stepDown() {
-            if (state.currentLayer > 1) {
-                state.currentLayer--;
-                render();
-            }
-        }
-
-        function reset() {
-            state.currentLayer = 8;
-            state.autoPlay = false;
-            if (state.intervalId) clearInterval(state.intervalId);
-            render();
-        }
-
-        function setLayer(id) {
-            state.autoPlay = false;
-            if (state.intervalId) clearInterval(state.intervalId);
-            state.currentLayer = id;
-            render();
-        }
-
-        // --- Render Logic ---
-        function renderVisualizerContent() {
-            if (state.currentLayer === 8) {
-                return `
-                    <div class="h-full min-h-[400px] flex flex-col items-center justify-center text-center p-12 bg-slate-900/50 rounded-2xl border-2 border-dashed border-slate-800">
-                        <i data-lucide="send" class="w-16 h-16 text-slate-700 mb-6"></i>
-                        <h2 class="text-2xl font-bold text-slate-200 mb-2">Initialize Transmission</h2>
-                        <p class="text-slate-500 max-w-sm">Click "Simulate Transmission" to watch data move through the stack and get wrapped in protocol headers.</p>
-                    </div>
-                `;
+                } else if (step.layer === 3) {
+                    // Strip L3
+                    if(pdu.children.length > 1) pdu.removeChild(pdu.firstElementChild); // IP
+                } else if (step.layer === 4) {
+                    // Strip L4
+                    if(pdu.children.length > 1) pdu.removeChild(pdu.firstElementChild); // TCP
+                } else if (step.layer === 7) {
+                    // Done
+                    completeTask(3);
+                }
             }
 
-            const activeLayer = OSI_LAYERS.find(l => l.id === state.currentLayer);
+            // Prepare Next
+            currentPhase++;
+            isAnimating = false;
+
+            // Wait a moment before re-enabling button so user can read
+            setTimeout(() => {
+                if (currentPhase < phases.length) {
+                    if (phases[currentPhase].side === 'wire') btnNext.innerText = "Transmit Data →";
+                    else if (phases[currentPhase].side === 'r') btnNext.innerText = "Next Step (De-encap) ↑";
+                    else btnNext.innerText = "Next Step (Encap) ↓";
+                    btnNext.disabled = false;
+                } else {
+                    btnNext.innerText = "Sequence Complete";
+                    btnNext.disabled = true;
+                    btnNext.style.animation = "none";
+                    pdu.style.opacity = 0;
+                }
+            }, 300);
+        }
+
+        function resetSim() {
+            currentPhase = 0;
+            isAnimating = false;
+            pdu.style.opacity = 0;
+            pdu.innerHTML = '';
             
-            // Build the packet visualization
-            let packetHTML = '';
+            document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+            document.querySelectorAll('.task-item').forEach(t => t.classList.remove('completed'));
             
-            if (state.currentLayer === 1) {
-                packetHTML = `
-                    <div class="w-full space-y-4 fade-in">
-                        <div class="text-center text-purple-400 font-mono text-xs uppercase tracking-tighter mb-2 animate-pulse">Physical Stream Transmission</div>
-                        <div class="font-mono text-xl break-all text-purple-500 leading-relaxed opacity-80 select-none">
-                          10101011 00101010 11100010 10101011 11001010 01010101 11001100 00101010 
-                          11100101 00101110 10100101 11010010 01011110 10101011 11100101 00101110
-                        </div>
-                    </div>
-                `;
-            } else {
-                packetHTML = '<div class="flex items-center fade-in overflow-x-auto py-6 px-2">';
-                
-                // L2 MAC Header
-                if (state.currentLayer <= 2) {
-                    packetHTML += `
-                        <div class="h-28 bg-indigo-600 text-white flex items-center justify-center px-4 rounded-l-xl border-r border-indigo-700 shadow-2xl shrink-0">
-                            <div class="text-xs font-bold text-center">
-                                <div>L2 ETH</div>
-                                <div class="opacity-60 text-[9px] font-mono mt-1">MAC ADDR</div>
-                            </div>
-                        </div>`;
-                }
-                
-                // L3 IP Header
-                if (state.currentLayer <= 3) {
-                    packetHTML += `
-                        <div class="h-28 bg-blue-600 text-white flex items-center justify-center px-4 border-r border-blue-700 shadow-2xl shrink-0 ${state.currentLayer === 3 ? 'rounded-l-xl' : ''}">
-                            <div class="text-xs font-bold text-center">
-                                <div>L3 IP</div>
-                                <div class="opacity-60 text-[9px] font-mono mt-1">SRC/DEST</div>
-                            </div>
-                        </div>`;
-                }
-
-                // L4 TCP Header
-                if (state.currentLayer <= 4) {
-                    packetHTML += `
-                        <div class="h-28 bg-green-600 text-white flex items-center justify-center px-4 border-r border-green-700 shadow-2xl shrink-0 ${state.currentLayer === 4 ? 'rounded-l-xl' : ''}">
-                            <div class="text-xs font-bold text-center">
-                                <div>L4 TCP</div>
-                                <div class="opacity-60 text-[9px] font-mono mt-1">PORTS</div>
-                            </div>
-                        </div>`;
-                }
-
-                // Application Data
-                if (state.currentLayer >= 2) {
-                    const dataContent = state.currentLayer >= 5 ? "HTTP GET /index.html" : "Encrypted Payload";
-                    packetHTML += `
-                        <div class="h-28 bg-red-500 text-white flex items-center justify-center px-10 shadow-2xl shrink-0 min-w-[160px] ${state.currentLayer >= 5 ? 'rounded-xl' : ''}">
-                            <div class="text-center">
-                                <div class="font-bold text-sm tracking-widest">DATA</div>
-                                <div class="text-[9px] opacity-70 font-mono mt-1">${dataContent}</div>
-                            </div>
-                        </div>`;
-                }
-
-                // L2 Trailer (FCS)
-                if (state.currentLayer <= 2) {
-                    packetHTML += `
-                        <div class="h-28 bg-indigo-900 text-white flex items-center justify-center px-3 rounded-r-xl border-l border-indigo-700 shadow-2xl shrink-0 ml-1">
-                            <div class="text-xs font-bold text-center">
-                                <div>FCS</div>
-                            </div>
-                        </div>`;
-                }
-                
-                packetHTML += '</div>';
-            }
-
-            return `
-                <div class="space-y-6">
-                    <!-- Layer Detail Card -->
-                    <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm">
-                        <div class="flex items-center gap-4 mb-4">
-                            <div class="p-3 rounded-xl ${activeLayer.color} text-white shadow-lg">
-                                <i data-lucide="${activeLayer.icon}" class="w-6 h-6"></i>
-                            </div>
-                            <div>
-                                <h2 class="text-xl font-bold text-slate-100 font-head">${activeLayer.name} Layer</h2>
-                                <p class="text-slate-500 text-xs font-mono uppercase tracking-widest">${activeLayer.action}</p>
-                            </div>
-                        </div>
-                        <p class="text-slate-300 text-sm leading-relaxed">${activeLayer.description}</p>
-                    </div>
-
-                    <!-- Visual Inspector -->
-                    <div class="bg-black/50 p-10 rounded-2xl border border-slate-800 relative overflow-hidden">
-                        <div class="absolute top-4 right-6 text-[10px] font-mono text-slate-600 uppercase tracking-widest">Packet Inspector v1.0</div>
-                        <div class="flex flex-col items-center justify-center min-h-[220px]">
-                            ${packetHTML}
-                        </div>
-                        <div class="mt-8 pt-6 border-t border-slate-800/50 flex flex-wrap gap-6 justify-between items-center text-xs">
-                            <span class="text-slate-400">PDU Type: <strong class="text-white font-mono ml-1 underline decoration-blue-500 underline-offset-4">${activeLayer.pdu}</strong></span>
-                            ${activeLayer.header ? `
-                                <span class="flex items-center gap-2 text-slate-400">
-                                    <span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span>
-                                    Appending: <span class="text-blue-400 font-bold">${activeLayer.header}</span>
-                                </span>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
+            consoleEl.innerHTML = `<div class="log-entry"><span class="log-time">[SYS]</span><span class="log-msg c-sys">OSI Simulator reset.</span></div>`;
+            
+            btnNext.innerText = "Start Transmission";
+            btnNext.disabled = false;
+            btnNext.style.animation = "pulse-btn 2s infinite";
         }
 
-        function render() {
-            const app = document.getElementById('app');
-            
-            const layersHTML = OSI_LAYERS.map(layer => {
-                const isActive = layer.id === state.currentLayer;
-                const isPassed = layer.id > state.currentLayer && state.currentLayer !== 8;
-                
-                let classes = "bg-slate-900 border-slate-800 text-slate-500 hover:border-slate-600";
-                if (isActive) classes = `${layer.color} border-transparent text-white shadow-2xl scale-[1.02] z-10`;
-                if (isPassed) classes = "bg-slate-900/40 border-slate-800/50 text-slate-700 opacity-60";
-
-                return `
-                <div onclick="setLayer(${layer.id})" class="relative flex items-center justify-between p-4 rounded-xl border-2 transition-all duration-300 cursor-pointer ${classes}">
-                    <div class="flex items-center gap-4">
-                        <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold font-mono text-sm ${isActive ? 'bg-white/20' : 'bg-slate-800 text-slate-600'}">
-                            ${layer.id}
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-sm md:text-base">${layer.name}</h3>
-                            <div class="text-[10px] md:text-xs opacity-70 font-mono">${layer.protocols}</div>
-                        </div>
-                    </div>
-                    <div class="text-[10px] font-mono font-bold px-2 py-1 rounded-md ${isActive ? 'bg-black/20' : 'bg-slate-800 text-slate-600'}">
-                        ${layer.pdu}
-                    </div>
-                </div>
-                `;
-            }).join('');
-
-            app.innerHTML = `
-                <header class="mb-12 text-center">
-                    <div class="inline-block px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full text-blue-400 text-[10px] font-mono font-bold mb-4 uppercase tracking-widest">Protocol Visualizer</div>
-                    <h1 class="text-4xl md:text-5xl font-bold text-slate-100 mb-4 font-head">OSI Model Encapsulation</h1>
-                    <p class="text-slate-400 text-sm md:text-base max-w-2xl mx-auto mb-8">Understand how data moves from User Applications (Layer 7) down to Physical Hardware (Layer 1).</p>
-                    
-                    <!-- NEW: EDUCATIONAL HEADER -->
-                    <div class="max-w-4xl mx-auto mt-8 text-left text-slate-400 text-sm leading-relaxed bg-slate-900/40 p-8 rounded-3xl border border-slate-800 shadow-inner">
-                        <div class="grid md:grid-cols-2 gap-8">
-                            <div>
-                                <h4 class="text-white font-bold mb-2 flex items-center gap-2">
-                                    <i data-lucide="info" class="w-4 h-4 text-blue-400"></i> What is Encapsulation?
-                                </h4>
-                                <p>This simulation shows <strong>encapsulation</strong>: the process of wrapping data in "protocol envelopes" (headers). As data moves down, each layer adds its own instructions. When it arrives, the destination performs <strong>decapsulation</strong> to reveal the original data.</p>
-                            </div>
-                            <div class="border-t md:border-t-0 md:border-l border-slate-800 pt-6 md:pt-0 md:pl-8">
-                                <h4 class="text-amber-500 font-bold mb-2 flex items-center gap-2">
-                                    <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i> Cybersecurity Perspective
-                                </h4>
-                                <p>Security happens at every layer. <strong>L2</strong> is the site of ARP Spoofing; <strong>L3/L4</strong> is where firewalls filter by IP and Port; <strong>L7</strong> is where WAFs block SQL injections. To defend a network, you must know where the attack is living.</p>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                <!-- Controls -->
-                <div class="flex flex-wrap justify-center gap-4 mb-12">
-                    <button onclick="startAutoPlay()" 
-                        class="flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all ${state.autoPlay && state.currentLayer > 1 ? 'bg-slate-800 text-slate-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xl hover:shadow-blue-500/30'}"
-                        ${state.autoPlay && state.currentLayer > 1 ? 'disabled' : ''}>
-                        <i data-lucide="zap" class="w-5 h-5 fill-current"></i>
-                        ${state.currentLayer === 1 ? 'Replay Simulation' : 'Simulate Transmission'}
-                    </button>
-                    
-                    <button onclick="stepDown()" 
-                        class="flex items-center gap-2 px-8 py-3 rounded-xl font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 transition-all disabled:opacity-50"
-                        ${state.autoPlay || state.currentLayer === 1 ? 'disabled' : ''}>
-                        <i data-lucide="arrow-down" class="w-5 h-5"></i>
-                        Next Layer
-                    </button>
-
-                    <button onclick="reset()" 
-                        class="flex items-center gap-2 px-8 py-3 rounded-xl font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 transition-all">
-                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
-                        Reset
-                    </button>
-                </div>
-
-                <!-- Main Visualizer Grid -->
-                <div class="grid lg:grid-cols-12 gap-8 items-start mb-20">
-                    <!-- Left: Layer Stack -->
-                    <div class="lg:col-span-4 flex flex-col gap-3">
-                        <div class="flex justify-between text-[10px] font-bold text-slate-600 px-2 uppercase tracking-[0.2em] mb-2">
-                            <span>The OSI Stack</span>
-                            <span>PDU</span>
-                        </div>
-                        ${layersHTML}
-                    </div>
-
-                    <!-- Right: Visualization Space -->
-                    <div class="lg:col-span-8">
-                        ${renderVisualizerContent()}
-                    </div>
-                </div>
-
-                <footer class="text-center text-slate-600 text-[11px] font-mono uppercase tracking-widest pb-10">
-                    &copy; 2024 The Void | Networking Masterclass | Traffic Analysis Unit
-                </footer>
-            `;
-
-            lucide.createIcons();
-        }
-
-        // Initialize
-        render();
     </script>
 </body>
 </html>
